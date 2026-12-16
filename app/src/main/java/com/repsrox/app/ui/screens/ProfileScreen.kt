@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MonitorWeight
-import androidx.compose.material.icons.outlined.SportsScore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,9 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.repsrox.app.data.PersonalRecord
-import com.repsrox.app.data.Race
-import com.repsrox.app.data.countdown
-import com.repsrox.app.data.dateLabel
 import com.repsrox.app.data.formatKilos
 import com.repsrox.app.data.initialsOf
 import com.repsrox.app.ui.ProfileState
@@ -57,7 +53,6 @@ import com.repsrox.app.ui.theme.oswald
 @Composable
 fun ProfileScreen(onBody: () -> Unit, viewModel: ProfileViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
-    var booking by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
 
@@ -68,12 +63,10 @@ fun ProfileScreen(onBody: () -> Unit, viewModel: ProfileViewModel = viewModel())
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Still reading off disk — hold the screen blank for the one frame it
-        // takes rather than saying "no race booked" over a race that is booked.
+        // takes rather than saying "no weigh-in yet" over a weight that is logged.
         val profile = state
         if (profile != null) {
             Identity(profile, onEdit = { naming = true })
-
-            RaceCard(profile.race, onEdit = { booking = true })
 
             BodyCard(profile.latestKg, onOpen = onBody)
 
@@ -113,28 +106,12 @@ fun ProfileScreen(onBody: () -> Unit, viewModel: ProfileViewModel = viewModel())
             },
         )
     }
-
-    if (booking) {
-        BookRaceDialog(
-            booked = state?.race,
-            onDismiss = { booking = false },
-            onSave = { race ->
-                viewModel.book(race)
-                booking = false
-            },
-            onClear = {
-                viewModel.clearRace()
-                booking = false
-            },
-        )
-    }
 }
 
 /** The name, the initials, and the one line that sums the training up. */
 @Composable
 private fun Identity(profile: ProfileState, onEdit: () -> Unit) {
-    val weight = profile.latestKg?.let { "${formatKilos(it)} kg · " }.orEmpty()
-    val race = profile.race?.let { "race ${it.countdown()}" } ?: "no race booked"
+    val weight = profile.latestKg?.let { "${formatKilos(it)} kg" } ?: "no weigh-in yet"
 
     Row(
         Modifier
@@ -167,54 +144,10 @@ private fun Identity(profile: ProfileState, onEdit: () -> Unit) {
                 style = oswald(17f, FontWeight.W500, lineHeight = 1.2f, tracking = 0.03f),
             )
             Text(
-                "Hybrid · $weight$race",
+                weight,
                 color = TextMeta,
                 style = inter(11f),
                 modifier = Modifier.padding(top = 3.dp),
-            )
-        }
-    }
-}
-
-/** What is next on the calendar, and the way onto the dialog that books it. */
-@Composable
-private fun RaceCard(race: Race?, onEdit: () -> Unit) {
-    Panel(contentPadding = PaddingValues(13.dp), onClick = onEdit) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                Icons.Outlined.SportsScore,
-                contentDescription = null,
-                tint = TextSecondary,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                if (race == null) {
-                    Text(
-                        "No race on the calendar. Sim results still feed your projected finish.",
-                        color = TextSubtle,
-                        style = inter(11.5f, lineHeight = 1.5f),
-                    )
-                } else {
-                    Text(
-                        race.name,
-                        color = TextPrimary,
-                        style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
-                    )
-                    Text(
-                        "${race.dateLabel()} · ${race.countdown()}",
-                        color = TextMeta,
-                        style = inter(11f),
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            Text(
-                (if (race == null) "Add" else "Edit").uppercase(),
-                color = Accent,
-                style = inter(11f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
             )
         }
     }

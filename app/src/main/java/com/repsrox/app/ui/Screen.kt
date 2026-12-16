@@ -1,13 +1,12 @@
 package com.repsrox.app.ui
 
-/** The design's nine screens, plus the builder a real plan needs, each with the title it puts in the top bar. */
+/** The design's eight screens, plus the builder a real plan needs, each with the title it puts in the top bar. */
 enum class Screen(val title: String) {
     Today("TODAY"),
     Plan("THE WEEK"),
     Build("NEW SESSION"),
     Live("SESSION"),
     Run("RUN"),
-    Race("RACE SIM"),
     Fuel("FUEL"),
     Body("BODY"),
     Summary("SUMMARY"),
@@ -15,7 +14,7 @@ enum class Screen(val title: String) {
 }
 
 /**
- * The bottom bar carries five destinations but ten screens hang off them, so
+ * The bottom bar carries four destinations but nine screens hang off them, so
  * each tab owns a group and lights up for any screen inside it.
  */
 enum class NavTab(val label: String, val root: Screen, val group: Set<Screen>) {
@@ -25,7 +24,6 @@ enum class NavTab(val label: String, val root: Screen, val group: Set<Screen>) {
         Screen.Plan,
         setOf(Screen.Plan, Screen.Build, Screen.Live, Screen.Run, Screen.Summary),
     ),
-    Race("Race", Screen.Race, setOf(Screen.Race)),
     Fuel("Fuel", Screen.Fuel, setOf(Screen.Fuel)),
     You("You", Screen.Profile, setOf(Screen.Profile, Screen.Body)),
 }

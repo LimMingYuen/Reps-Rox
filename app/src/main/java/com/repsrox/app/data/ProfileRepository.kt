@@ -24,7 +24,7 @@ val REST_RANGE_SECONDS = 15..600
  * Who the training belongs to, on disk. One field so far, so this holds a bare
  * string rather than a record of its own.
  *
- * Nothing is seeded, for the same reason [RaceRepository] seeds nothing: an
+ * Nothing is seeded, for the same reason the logs seed nothing: an
  * install nobody has named reads as unnamed, which is a true answer rather than
  * a name the profile would have to pretend was the owner's.
  */

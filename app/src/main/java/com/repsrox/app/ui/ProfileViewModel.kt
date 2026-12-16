@@ -7,10 +7,6 @@ import com.repsrox.app.data.Meal
 import com.repsrox.app.data.MealRepository
 import com.repsrox.app.data.PersonalRecord
 import com.repsrox.app.data.ProfileRepository
-import com.repsrox.app.data.Race
-import com.repsrox.app.data.RaceLogRepository
-import com.repsrox.app.data.RaceRepository
-import com.repsrox.app.data.RaceResult
 import com.repsrox.app.data.Session
 import com.repsrox.app.data.SessionRepository
 import com.repsrox.app.data.WeighIn
@@ -25,16 +21,15 @@ import java.time.YearMonth
 
 /**
  * Everything the Profile screen reads off disk, in one shape. Held together
- * rather than as four flows so the screen can wait for all of it — a profile
- * that says "no race booked" for a frame over a race that is booked reads worse
- * than one that opens a frame late.
+ * rather than as three flows so the screen can wait for all of it — a profile
+ * that says "no weigh-in yet" for a frame over a weight that is logged reads
+ * worse than one that opens a frame late.
  */
 data class ProfileState(
     /** The name set for this install, or null while nobody has set one. */
     val name: String?,
     /** The latest weigh-in, or null while nothing has been logged. */
     val latestKg: Float?,
-    val race: Race?,
     val lifts: List<PersonalRecord>,
 )
 
@@ -42,7 +37,6 @@ data class ProfileState(
 data class ExportHistory(
     val sessions: List<Session>,
     val meals: List<Meal>,
-    val races: List<RaceResult>,
     val weighIns: List<WeighIn>,
 )
 
@@ -57,9 +51,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     private val profile = ProfileRepository(application)
     private val weights = WeightRepository(application)
     private val sessions = SessionRepository(application)
-    private val races = RaceRepository(application)
     private val meals = MealRepository(application)
-    private val raceLog = RaceLogRepository(application)
 
     /** Null until the first read off disk lands, so the screen doesn't flash its empty state. */
     val state: StateFlow<ProfileState?> =
@@ -67,23 +59,21 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             profile.name,
             weights.weighIns,
             sessions.sessions,
-            races.race,
-        ) { name, weighIns, log, race ->
+        ) { name, weighIns, log ->
             ProfileState(
                 name = name,
                 latestKg = weighIns.lastOrNull()?.kg,
-                race = race,
                 lifts = bestLifts(log),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Null until all four logs are read, so an export never goes out short a sheet. */
+    /** Null until all three logs are read, so an export never goes out short a sheet. */
     val history: StateFlow<ExportHistory?> =
-        combine(sessions.sessions, meals.stored, raceLog.races, weights.weighIns, ::ExportHistory)
+        combine(sessions.sessions, meals.stored, weights.weighIns, ::ExportHistory)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
-     * Clears an exported month out of the training, meal and race logs. Weigh-ins go
+     * Clears an exported month out of the training and meal logs. Weigh-ins go
      * out as a copy and stay, since the Body trend reads months back. The files are
      * the record from here on: a best lift set in that month leaves the board with it.
      */
@@ -91,21 +81,11 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             sessions.clearMonth(month)
             meals.clearMonth(month)
-            raceLog.clearMonth(month)
         }
     }
 
     /** Names the install, or clears the name when what was typed is blank. */
     fun rename(name: String) {
         viewModelScope.launch { profile.setName(name) }
-    }
-
-    /** Books a race, replacing whatever was booked before it. */
-    fun book(race: Race) {
-        viewModelScope.launch { races.book(race) }
-    }
-
-    fun clearRace() {
-        viewModelScope.launch { races.clear() }
     }
 }

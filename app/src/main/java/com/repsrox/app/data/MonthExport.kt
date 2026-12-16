@@ -5,8 +5,8 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * A month of what was actually done, as CSV — one file each for training, meals,
- * races and weight, so each opens as its own sheet. Unlike [exportPlan] nothing here is
+ * A month of what was actually done, as CSV — one file each for training, meals
+ * and weight, so each opens as its own sheet. Unlike [exportPlan] nothing here is
  * read back in: this is the record going out, not a plan coming round again.
  */
 data class MonthExport(val month: YearMonth, val files: List<CsvFile>) {
@@ -20,7 +20,6 @@ fun exportMonth(
     month: YearMonth,
     sessions: List<Session>,
     meals: List<Meal>,
-    races: List<RaceResult>,
     weighIns: List<WeighIn> = emptyList(),
     zone: ZoneId = ZoneId.systemDefault(),
 ): MonthExport = MonthExport(
@@ -28,7 +27,6 @@ fun exportMonth(
     listOf(
         trainingCsv(month, sessions, zone),
         mealsCsv(month, meals),
-        racesCsv(month, races, zone),
         weightCsv(month, weighIns),
     ),
 )
@@ -50,9 +48,6 @@ internal fun sessionsWithout(month: YearMonth, sessions: List<Session>, zone: Zo
 
 internal fun mealsWithout(month: YearMonth, meals: List<Meal>): List<Meal> =
     meals.filterNot { YearMonth.from(it.date) == month }
-
-internal fun racesWithout(month: YearMonth, races: List<RaceResult>, zone: ZoneId): List<RaceResult> =
-    races.filterNot { YearMonth.from(it.finishedAt.atZone(zone).toLocalDate()) == month }
 
 /** A row a set, so a sheet can total volume or chart a lift without unpicking a cell. */
 internal fun trainingCsv(month: YearMonth, sessions: List<Session>, zone: ZoneId): CsvFile {
@@ -105,27 +100,6 @@ internal fun mealsCsv(month: YearMonth, meals: List<Meal>): CsvFile {
         "meals",
         month,
         listOf("Date", "Meal", "Detail", "Kcal", "Protein g", "Carbs g", "Logged"),
-        rows,
-    )
-}
-
-/** A row a sim, with a column a leg. A sim ended early leaves its unraced legs blank. */
-internal fun racesCsv(month: YearMonth, races: List<RaceResult>, zone: ZoneId): CsvFile {
-    val rows = races
-        .filter { YearMonth.from(it.finishedAt.atZone(zone).toLocalDate()) == month }
-        .sortedBy { it.finishedAt }
-        .map { race ->
-            listOf(
-                race.finishedAt.atZone(zone).toLocalDate().toString(),
-                formatHours(race.seconds),
-                if (race.complete) "yes" else "no",
-            ) + LEGS.indices.map { index -> race.legs.getOrNull(index)?.let(::formatMinutes).orEmpty() }
-        }
-    return csvFile(
-        "Races",
-        "races",
-        month,
-        listOf("Date", "Time", "Complete") + LEGS.map { "${it.tag} ${it.name}" },
         rows,
     )
 }

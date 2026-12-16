@@ -96,7 +96,7 @@ fun BuildSessionScreen(
                 PlainTextField(
                     value = name,
                     onValueChange = { name = it },
-                    placeholder = "Lower push + sled finisher",
+                    placeholder = "Lower push",
                     maxChars = NAME_MAX_CHARS,
                 )
             }
@@ -127,7 +127,6 @@ fun BuildSessionScreen(
                     onValueChange = { note = it },
                     placeholder = when (kind) {
                         SessionKind.RUN -> "8 km Zone 2 · 75 min"
-                        SessionKind.RACE -> "8 stations"
                         SessionKind.REST -> "Walk 6 km"
                         SessionKind.STRENGTH -> "Optional"
                     },
@@ -276,6 +275,5 @@ private fun ExerciseList(exercises: List<Exercise>, onEdit: (Int) -> Unit, onRem
 private fun SessionKind.label(): String = when (this) {
     SessionKind.STRENGTH -> "Lift"
     SessionKind.RUN -> "Run"
-    SessionKind.RACE -> "Race"
     SessionKind.REST -> "Rest"
 }

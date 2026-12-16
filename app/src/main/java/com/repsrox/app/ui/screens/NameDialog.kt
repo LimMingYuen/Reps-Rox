@@ -48,7 +48,7 @@ fun NameDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        // Same reason as the race dialog: the platform's own width is narrower
+        // Same reason as the other dialogs: the platform's own width is narrower
         // than the design's gutter.
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {

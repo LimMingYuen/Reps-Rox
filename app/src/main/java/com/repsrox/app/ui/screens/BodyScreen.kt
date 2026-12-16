@@ -33,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.repsrox.app.data.RACE_SLED_KG
 import com.repsrox.app.data.WeighIn
 import com.repsrox.app.data.WeightSummary
 import com.repsrox.app.data.formatChange
@@ -56,7 +55,6 @@ import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 @Composable
 fun BodyScreen(viewModel: BodyViewModel = viewModel()) {
@@ -146,10 +144,9 @@ private fun ColumnScope.WeightLog(
             summary.sevenDayAverage?.let(::formatKilos) ?: "—",
             Modifier.weight(1f),
         )
-        // Sled work is carried by bodyweight, so the ratio moves with the log.
         MetricTile(
-            "Rel. sled",
-            String.format(Locale.US, "%.1f×", RACE_SLED_KG / summary.latest.kg),
+            "14d change",
+            summary.fortnightChange?.let(::formatChange) ?: "—",
             Modifier.weight(1f),
         )
     }

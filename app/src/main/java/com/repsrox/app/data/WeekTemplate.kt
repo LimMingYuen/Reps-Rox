@@ -277,6 +277,5 @@ private fun PlannedSession.isLeftoverSeed(): Boolean = id.startsWith(SEED_PREFIX
 private fun SessionKind.shortLabel(): String = when (this) {
     SessionKind.STRENGTH -> "lift"
     SessionKind.RUN -> "run"
-    SessionKind.RACE -> "race"
     SessionKind.REST -> "rest"
 }

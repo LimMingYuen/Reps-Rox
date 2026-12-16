@@ -129,7 +129,7 @@ private fun decodePlannedSession(line: String): PlannedSession? {
     if (fields.size < 7) return null
     val id = fields[0].takeIf { it.isNotBlank() } ?: return null
     val date = runCatching { LocalDate.parse(fields[1]) }.getOrNull() ?: return null
-    val kind = SessionKind.entries.firstOrNull { it.name == fields[2] } ?: return null
+    val kind = sessionKindNamed(fields[2]) ?: return null
     return PlannedSession(
         id = id,
         date = date,
@@ -192,7 +192,7 @@ internal fun decodeTemplates(raw: String): List<WeekTemplate> {
         if (fields.size < 7) return@forEach
         val id = fields[0].takeIf { it.isNotBlank() } ?: return@forEach
         val day = DayOfWeek.entries.firstOrNull { it.name == fields[2] } ?: return@forEach
-        val kind = SessionKind.entries.firstOrNull { it.name == fields[3] } ?: return@forEach
+        val kind = sessionKindNamed(fields[3]) ?: return@forEach
 
         names.putIfAbsent(id, fields[1])
         sessions.getOrPut(id) { mutableListOf() }.add(
