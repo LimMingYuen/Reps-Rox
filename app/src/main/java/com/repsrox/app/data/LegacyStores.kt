@@ -173,6 +173,8 @@ internal fun encodeTemplates(templates: List<WeekTemplate>): String = templates
                 session.name,
                 session.note,
                 encodeExercises(session.exercises),
+                session.week.toString(),
+                template.anchor?.toString().orEmpty(),
             ).joinToString(FIELD.toString())
         }
     }
@@ -185,6 +187,7 @@ internal fun encodeTemplates(templates: List<WeekTemplate>): String = templates
  */
 internal fun decodeTemplates(raw: String): List<WeekTemplate> {
     val names = LinkedHashMap<String, String>()
+    val anchors = HashMap<String, LocalDate>()
     val sessions = LinkedHashMap<String, MutableList<TemplateSession>>()
 
     raw.lineSequence().forEach { line ->
@@ -195,6 +198,11 @@ internal fun decodeTemplates(raw: String): List<WeekTemplate> {
         val kind = sessionKindNamed(fields[3]) ?: return@forEach
 
         names.putIfAbsent(id, fields[1])
+        // Lines written before plans could run longer than a week stop at seven
+        // fields, and read as a one-week plan.
+        fields.getOrNull(8)?.takeIf { it.isNotBlank() }
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?.let { anchors.putIfAbsent(id, it) }
         sessions.getOrPut(id) { mutableListOf() }.add(
             TemplateSession(
                 dayOfWeek = day,
@@ -202,11 +210,12 @@ internal fun decodeTemplates(raw: String): List<WeekTemplate> {
                 kind = kind,
                 note = fields[5],
                 exercises = decodeExercises(fields[6]),
+                week = fields.getOrNull(7)?.toIntOrNull()?.coerceIn(0, MAX_CYCLE_WEEKS - 1) ?: 0,
             ),
         )
     }
 
-    return sessions.map { (id, list) -> WeekTemplate(id, names.getValue(id), list) }
+    return sessions.map { (id, list) -> WeekTemplate(id, names.getValue(id), list, anchors[id]) }
 }
 
 // ── Weigh-ins ───────────────────────────────────────────────────────────────

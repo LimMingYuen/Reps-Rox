@@ -87,6 +87,9 @@ hand and read back in. Two sections are applied on import:
 - `## Sessions` — a table of exercises per dated strength session. A date with
   no matching session on the plan is dropped, since there is nothing to attach
   the edit to.
+  A document whose dates run over two weeks (up to four) becomes a repeating
+  cycle: the earliest week is week 1, and the plan alternates from there.
+  Sets and reps can be separate columns or one `Sets × reps` column (`4 × 10`).
 - `## Meals` — a table of meals per date. A date the document carries replaces
   whatever that day held; dates it leaves out are untouched, and a meal day does
   not need a session on it. Check-ins are never exported and survive a re-import,
