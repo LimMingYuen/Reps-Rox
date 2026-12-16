@@ -197,7 +197,7 @@ class RollingPlanTest {
     }
 
     @Test
-    fun `a document longer than a week keeps the first of a repeated day`() {
+    fun `a document over two weeks becomes a plan that alternates`() {
         val parsed = parsePlan(
             """
             ## Sessions
@@ -215,7 +215,75 @@ class RollingPlanTest {
         )
 
         val template = parsed.asWeekTemplate("t1", "Imported plan")!!
-        assertEquals("First Monday", template.sessions.single().name)
+        assertEquals(2, template.cycleWeeks)
+        assertEquals(monday, template.anchor)
+
+        val projected = projectPlan(stored = emptyList(), rolling = template, today = monday, weeks = 4)
+        assertEquals(
+            listOf("First Monday", "Second Monday", "First Monday", "Second Monday"),
+            projected.map { it.name },
+        )
+        assertEquals((0L..3L).map { monday.plusWeeks(it) }, projected.map { it.date })
+    }
+
+    @Test
+    fun `a cycle counts its weeks from its anchor, even reading from before it`() {
+        val cycle = WeekTemplate(
+            id = "c1",
+            name = "Two weeks",
+            sessions = listOf(
+                TemplateSession(DayOfWeek.WEDNESDAY, "Upper A", SessionKind.STRENGTH, exercises = listOf(squat)),
+                TemplateSession(DayOfWeek.WEDNESDAY, "Lower B", SessionKind.STRENGTH, exercises = listOf(squat), week = 1),
+            ),
+            anchor = monday,
+        )
+
+        assertEquals("Upper A", cycle.materialise(monday) { "x$it" }.single().name)
+        assertEquals("Lower B", cycle.materialise(monday.plusWeeks(1)) { "x$it" }.single().name)
+        assertEquals("Lower B", cycle.materialise(monday.minusWeeks(1)) { "x$it" }.single().name)
+        // The id keeps the session's place in the whole plan, so carrying a change works.
+        assertEquals("x1", cycle.materialise(monday.plusWeeks(3)) { "x$it" }.single().id)
+    }
+
+    @Test
+    fun `a change on a cycle's second week carries into that week only`() {
+        val bench = buildExercise("Bench press", sets = 3, reps = 8, kg = 50f)
+        val cycle = WeekTemplate(
+            id = "c1",
+            name = "Two weeks",
+            sessions = listOf(
+                TemplateSession(DayOfWeek.WEDNESDAY, "Upper A", SessionKind.STRENGTH, exercises = listOf(squat)),
+                TemplateSession(DayOfWeek.WEDNESDAY, "Lower B", SessionKind.STRENGTH, exercises = listOf(squat), week = 1),
+            ),
+            anchor = monday,
+        )
+        // Written down since, so it carries a fresh id and is found by its weekday.
+        val session = cycle.materialise(monday.plusWeeks(1)) { "fresh" }.single()
+        val changed = cycle.carryForward(session, 0, squat, bench)!!
+
+        assertEquals(listOf("Back squat"), changed.sessions[0].exercises.map { it.name })
+        assertEquals(listOf("Bench press"), changed.sessions[1].exercises.map { it.name })
+    }
+
+    @Test
+    fun `a document reads a combined sets by reps column`() {
+        val parsed = parsePlan(
+            """
+            ## Sessions
+
+            ### 2026-09-07 · Upper A
+            | Exercise | Sets × reps | Rest | Start weight |
+            | --- | --- | --- | --- |
+            | Dumbbell flat press | 4 × 10 | 90 s | 55 kg |
+            | Dumbbell single-arm row | 3 × 12 each arm | 60 s | 20 kg |
+            """.trimIndent(),
+        )
+
+        val exercises = parsed.sessions.getValue(monday)
+        assertEquals(listOf(4, 3), exercises.map { it.sets.size })
+        assertEquals(listOf(10, 12), exercises.map { it.sets.first().reps })
+        assertEquals(listOf("55", "20"), exercises.map { it.sets.first().kg })
+        assertTrue(parsed.problems.isEmpty())
     }
 
     @Test

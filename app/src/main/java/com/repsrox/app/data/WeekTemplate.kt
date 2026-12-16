@@ -2,6 +2,7 @@ package com.repsrox.app.data
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 /**
@@ -14,6 +15,8 @@ data class TemplateSession(
     val kind: SessionKind,
     val note: String = "",
     val exercises: List<Exercise> = emptyList(),
+    /** Which week of the plan's cycle this falls in, from 0. A one-week plan is all week 0. */
+    val week: Int = 0,
 )
 
 /**
@@ -25,8 +28,25 @@ data class WeekTemplate(
     val id: String,
     val name: String,
     val sessions: List<TemplateSession>,
+    /**
+     * The Monday the cycle's first week falls on. Only a plan longer than a week
+     * needs one: it is what says whether a given week is the cycle's first or its
+     * second. A plan without one counts its cycle from whichever week it is read for.
+     */
+    val anchor: LocalDate? = null,
 ) {
     val training: List<TemplateSession> get() = sessions.filter { it.kind != SessionKind.REST }
+
+    /** How many weeks the plan runs before it starts over. */
+    val cycleWeeks: Int get() = (sessions.maxOfOrNull { it.week } ?: 0) + 1
+
+    /** Which week of the cycle the week beginning [weekStart] is. */
+    fun cycleWeek(weekStart: LocalDate): Int {
+        if (cycleWeeks <= 1) return 0
+        val from = anchor ?: return 0
+        val weeks = ChronoUnit.WEEKS.between(from.weekStart(), weekStart.weekStart())
+        return Math.floorMod(weeks, cycleWeeks.toLong()).toInt()
+    }
 
     /** "5 sessions · 3 lift, 2 run" — what the plan asks of a week, at a glance. */
     fun summary(): String {
@@ -35,7 +55,8 @@ data class WeekTemplate(
             counts[kind]?.let { "$it ${kind.shortLabel()}" }
         }
         val total = training.size
-        return listOf("$total ${plural(total, "session")}", parts.joinToString(", "))
+        val cycle = if (cycleWeeks > 1) "$cycleWeeks-week cycle" else ""
+        return listOf("$total ${plural(total, "session")}", parts.joinToString(", "), cycle)
             .filter { it.isNotBlank() }
             .joinToString(" · ")
     }
@@ -47,9 +68,16 @@ fun LocalDate.weekStart(): LocalDate = with(TemporalAdjusters.previousOrSame(Day
 /** The seven dates of the week beginning [this]. */
 fun LocalDate.weekDates(): List<LocalDate> = (0L..6L).map { plusDays(it) }
 
-/** Turns a saved week into real dated sessions, on the week beginning [weekStart]. */
-fun WeekTemplate.materialise(weekStart: LocalDate, id: (Int) -> String): List<PlannedSession> =
-    sessions.mapIndexed { index, session ->
+/**
+ * Turns a saved week into real dated sessions, on the week beginning [weekStart].
+ * A plan longer than a week lays down only the week of its cycle that [weekStart]
+ * falls in. [id] is given each session's place in the whole plan, so a printed
+ * session can still be traced back to it.
+ */
+fun WeekTemplate.materialise(weekStart: LocalDate, id: (Int) -> String): List<PlannedSession> {
+    val week = cycleWeek(weekStart)
+    return sessions.mapIndexedNotNull { index, session ->
+        if (session.week != week) return@mapIndexedNotNull null
         PlannedSession(
             id = id(index),
             // The template's Monday is the week's Monday, whatever date that is.
@@ -60,6 +88,7 @@ fun WeekTemplate.materialise(weekStart: LocalDate, id: (Int) -> String): List<Pl
             exercises = session.exercises,
         )
     }
+}
 
 /**
  * Applies [template] to the week beginning [weekStart], replacing what was planned
@@ -108,6 +137,9 @@ fun weekAsTemplate(
             },
     )
 }
+
+/** The longest cycle a plan can run before it starts over. */
+const val MAX_CYCLE_WEEKS = 4
 
 /** The count of weeks a plan can be laid down for in one go. */
 val REPEAT_RANGE = 1..12
@@ -258,7 +290,9 @@ fun WeekTemplate.carryForward(
         ?.substringAfterLast("-")?.toIntOrNull()
         ?.takeIf { sessions.getOrNull(it)?.dayOfWeek == day }
     val slot = printedAt
-        ?: sessions.indexOfFirst { it.dayOfWeek == day && it.kind == session.kind }.takeIf { it >= 0 }
+        ?: cycleWeek(session.date).let { week ->
+            sessions.indexOfFirst { it.dayOfWeek == day && it.kind == session.kind && it.week == week }
+        }.takeIf { it >= 0 }
         ?: return null
     val exercises = sessions[slot].exercises
     val at = exerciseIndex.takeIf { exercises.getOrNull(it)?.name == before.name }

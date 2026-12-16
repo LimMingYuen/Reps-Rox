@@ -4,6 +4,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /**
@@ -278,11 +279,17 @@ private fun readExercise(header: List<String>, cells: List<String>): Exercise? {
     val name = sanitise(cells.getOrNull(nameIdx).orEmpty())
     if (name.isEmpty()) return null
 
-    val sets = cells.getOrNull(setsIdx)?.let(::firstNumber)?.toIntOrNull() ?: return null
+    val repsCell = cells.getOrNull(repsIdx).orEmpty()
+    // One "Sets × reps" column holds both figures: "4 × 10" is four sets of ten.
+    val combined = setsIdx >= 0 && setsIdx == repsIdx
+    val figures = if (combined) NUMBER.findAll(repsCell).map { it.value }.toList() else emptyList()
+
+    val setsText = if (combined) figures.getOrNull(0) else cells.getOrNull(setsIdx)?.let(::firstNumber)
+    val sets = setsText?.toIntOrNull() ?: return null
     if (sets !in SETS_RANGE) return null
 
-    val repsCell = cells.getOrNull(repsIdx).orEmpty()
-    val reps = firstNumber(repsCell)?.toIntOrNull() ?: return null
+    val repsText = if (combined) figures.getOrNull(1) else firstNumber(repsCell)
+    val reps = repsText?.toIntOrNull() ?: return null
     val isDistance = header.getOrNull(repsIdx)?.contains("distance") == true ||
         Regex("""\d\s*m\b""", RegexOption.IGNORE_CASE).containsMatchIn(repsCell)
     val unit = if (isDistance) SetUnit.METRES else SetUnit.REPS
@@ -326,25 +333,33 @@ private fun List<String>.figure(index: Int): Int? {
 }
 
 /**
- * The document as a week worth repeating. Its days become days of the week, so
+ * The document as a plan worth repeating. Its days become days of the week, so
  * what it plans is no longer tied to the dates it was written against — which is
  * what lets one week's plan carry into the next one, and the one after that.
+ *
+ * A document running over more than one week is a cycle: two weeks of dates make
+ * a plan that alternates, its first week falling on the week of the earliest
+ * date. Weeks past [MAX_CYCLE_WEEKS] are left out.
  */
 fun ParsedPlan.asWeekTemplate(id: String, name: String): WeekTemplate? {
     if (sessions.isEmpty()) return null
-    val byDay = LinkedHashMap<DayOfWeek, TemplateSession>()
+    val anchor = sessions.keys.min().weekStart()
+    val byDay = LinkedHashMap<Pair<Int, DayOfWeek>, TemplateSession>()
     sessions.toSortedMap().forEach { (date, exercises) ->
-        // A document longer than a week names the same weekday twice. The earlier
-        // day wins rather than the later one quietly overwriting it.
+        val week = ChronoUnit.WEEKS.between(anchor, date.weekStart()).toInt()
+        if (week >= MAX_CYCLE_WEEKS) return@forEach
         byDay.putIfAbsent(
-            date.dayOfWeek,
+            week to date.dayOfWeek,
             TemplateSession(
                 dayOfWeek = date.dayOfWeek,
                 name = names[date] ?: date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()),
                 kind = SessionKind.STRENGTH,
                 exercises = exercises,
+                week = week,
             ),
         )
     }
-    return WeekTemplate(id, name, byDay.values.sortedBy { it.dayOfWeek.value })
+    val ordered = byDay.values.sortedWith(compareBy({ it.week }, { it.dayOfWeek.value }))
+    val cycle = ordered.maxOf { it.week } > 0
+    return WeekTemplate(id, name, ordered, anchor = anchor.takeIf { cycle })
 }

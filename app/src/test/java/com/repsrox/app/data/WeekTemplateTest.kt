@@ -102,6 +102,15 @@ class WeekTemplateTest {
     }
 
     @Test
+    fun `a two-week cycle survives a round trip through the store`() {
+        val cycle = plan.copy(
+            sessions = plan.sessions + plan.sessions.map { it.copy(name = it.name + " II", week = 1) },
+            anchor = monday,
+        )
+        assertEquals(listOf(cycle), decodeTemplates(encodeTemplates(listOf(cycle))))
+    }
+
+    @Test
     fun `a plan left with no readable session is dropped whole`() {
         val raw = """
             p1|Build|MONDAY|STRENGTH|Lower push||
