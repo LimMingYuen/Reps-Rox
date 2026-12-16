@@ -4,7 +4,15 @@ import java.time.LocalDate
 import java.util.Locale
 
 /** What a session asks of you. */
-enum class SessionKind { STRENGTH, RUN, RACE, REST }
+enum class SessionKind { STRENGTH, RUN, REST }
+
+/**
+ * Reads a stored kind. The app once planned race sims as a kind of their own;
+ * a record still carrying one reads as the run it was closest to, rather than
+ * being dropped from the plan.
+ */
+fun sessionKindNamed(name: String): SessionKind? =
+    if (name == "RACE") SessionKind.RUN else SessionKind.entries.firstOrNull { it.name == name }
 
 /** Where a session stands, read off its date and whether it was finished. */
 enum class DayStatus { DONE, TODAY, PLANNED, REST }
@@ -32,7 +40,7 @@ data class PlannedSession(
     val date: LocalDate,
     val name: String,
     val kind: SessionKind,
-    /** The free line a run or a race is described by, where exercises say nothing. */
+    /** The free line a run is described by, where exercises say nothing. */
     val note: String = "",
     val exercises: List<Exercise> = emptyList(),
     val done: Boolean = false,

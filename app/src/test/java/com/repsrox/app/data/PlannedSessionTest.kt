@@ -44,6 +44,8 @@ class PlanCodecTest {
         ).joinToString("\n")
 
         assertEquals(listOf("a1", "d4"), decodePlan(raw).map { it.id })
+        // Race sims are no longer a kind; one planned before reads as a run.
+        assertEquals(SessionKind.RUN, decodePlan(raw).last().kind)
     }
 
     @Test

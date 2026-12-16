@@ -16,7 +16,7 @@ class WeekTemplateTest {
 
     private val plan = WeekTemplate(
         id = "p1",
-        name = "Hyrox build week",
+        name = "Build week",
         sessions = listOf(
             TemplateSession(DayOfWeek.MONDAY, "Lower push", SessionKind.STRENGTH, exercises = listOf(squat)),
             TemplateSession(DayOfWeek.TUESDAY, "Rest", SessionKind.REST, note = "Walk 6 km"),

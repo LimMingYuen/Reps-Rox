@@ -64,19 +64,9 @@ class MonthExportTest {
     }
 
     @Test
-    fun `a sim ended early leaves its unraced legs blank`() {
-        val early = RaceResult(at(LocalDate.of(2026, 8, 20)), seconds = 600, legs = listOf(270, 265))
-        val lines = racesCsv(AUGUST, listOf(early), UTC).text.trimEnd().split("\r\n")
-
-        assertEquals(3 + LEGS.size, lines[0].split(",").size)
-        assertTrue(lines[1].startsWith("2026-08-20,0:10:00,no,4:30,4:25,,"))
-        assertEquals(3 + LEGS.size, lines[1].split(",").size)
-    }
-
-    @Test
     fun `a month holding nothing is empty`() {
-        assertTrue(exportMonth(AUGUST, emptyList(), emptyList(), emptyList(), zone = UTC).isEmpty)
-        assertFalse(exportMonth(AUGUST, listOf(squat), emptyList(), emptyList(), zone = UTC).isEmpty)
+        assertTrue(exportMonth(AUGUST, emptyList(), emptyList(), zone = UTC).isEmpty)
+        assertFalse(exportMonth(AUGUST, listOf(squat), emptyList(), zone = UTC).isEmpty)
     }
 
     @Test
@@ -125,10 +115,6 @@ class MonthExportTest {
         val kept = Meal("m3", LocalDate.of(2026, 9, 1), "Lunch")
         val meals = listOf(Meal("m1", LocalDate.of(2026, 8, 31), "Dinner"), kept)
         assertEquals(listOf(kept), mealsWithout(AUGUST, meals))
-
-        val raced = RaceResult(at(LocalDate.of(2026, 8, 20)), seconds = 600, legs = listOf(270, 265))
-        val later = raced.copy(finishedAt = at(LocalDate.of(2026, 9, 2)))
-        assertEquals(listOf(later), racesWithout(AUGUST, listOf(raced, later), UTC))
 
         // Whatever is cleared is exactly what was exported.
         assertEquals(0, trainingCsv(AUGUST, sessionsWithout(AUGUST, listOf(squat, july), UTC), UTC).rows)

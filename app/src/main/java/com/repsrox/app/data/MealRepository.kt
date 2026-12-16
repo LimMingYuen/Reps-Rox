@@ -27,7 +27,7 @@ private val SETTLED_KEY = stringPreferencesKey("settled")
 /**
  * The meal log, on disk. A day gains a handful of rows at most, so the whole log
  * lives in one preference as newline-separated records — the same bargain
- * [SessionRepository] and [RaceLogRepository] strike, for the same reason.
+ * [SessionRepository] strikes, for the same reason.
  *
  * A record is `id|date|name|detail|kcal|protein|carbs|logged`:
  *

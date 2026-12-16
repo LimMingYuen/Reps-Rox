@@ -23,13 +23,11 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.SportsScore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +48,6 @@ import com.repsrox.app.ui.screens.LiveScreen
 import com.repsrox.app.data.weekStart
 import com.repsrox.app.ui.screens.PlanScreen
 import com.repsrox.app.ui.screens.ProfileScreen
-import com.repsrox.app.ui.screens.RaceScreen
 import com.repsrox.app.ui.screens.RunScreen
 import com.repsrox.app.ui.screens.SummaryScreen
 import com.repsrox.app.ui.screens.TodayScreen
@@ -111,7 +108,6 @@ fun RepsRoxApp(
                     )
                     Screen.Live -> LiveScreen(viewModel)
                     Screen.Run -> RunScreen(viewModel)
-                    Screen.Race -> RaceScreen(viewModel)
                     Screen.Fuel -> FuelScreen()
                     Screen.Body -> BodyScreen()
                     Screen.Summary -> SummaryScreen(viewModel)
@@ -205,7 +201,6 @@ private fun RowScope.NavItem(tab: NavTab, active: Boolean, onSelect: () -> Unit)
 private fun NavTab.icon(active: Boolean): ImageVector = when (this) {
     NavTab.Today -> if (active) Icons.Filled.Home else Icons.Outlined.Home
     NavTab.Train -> if (active) Icons.Filled.FitnessCenter else Icons.Outlined.FitnessCenter
-    NavTab.Race -> if (active) Icons.Filled.SportsScore else Icons.Outlined.SportsScore
     NavTab.Fuel -> if (active) Icons.Filled.Restaurant else Icons.Outlined.Restaurant
     NavTab.You -> if (active) Icons.Filled.Person else Icons.Outlined.Person
 }

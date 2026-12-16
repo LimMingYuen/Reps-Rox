@@ -48,7 +48,7 @@ private const val WEEKS_SHOWN = 6
 
 /**
  * A month at a time, for picking a day that may be a long way off. [DateStepper]
- * covers a weigh-in you missed yesterday; a race is months out, and stepping to
+ * covers a weigh-in you missed yesterday; a plan is weeks out, and stepping to
  * it a day at a time is not picking a date, it's counting to one.
  */
 @Composable

@@ -60,7 +60,7 @@ private const val EXPORTS_AUTHORITY_SUFFIX = ".exports"
 private const val EXPORTS_DIR = "exports"
 
 /**
- * A month of training, meals and races, sent out as one CSV file each — and then
+ * A month of training, meals and weight, sent out as one CSV file each — and then
  * cleared from the app, so the logs hold only what has not gone out yet. A month
  * opens once it is over; [onClear] is asked for only after its files were shared.
  */
@@ -73,7 +73,7 @@ fun ExportMonthDialog(history: ExportHistory, onClear: (YearMonth) -> Unit, onDi
     // The month whose files have been handed to the share sheet and is waiting to be cleared.
     var shared by remember { mutableStateOf<YearMonth?>(null) }
     val export = remember(month, history) {
-        exportMonth(month, history.sessions, history.meals, history.races, history.weighIns)
+        exportMonth(month, history.sessions, history.meals, history.weighIns)
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -84,7 +84,7 @@ fun ExportMonthDialog(history: ExportHistory, onClear: (YearMonth) -> Unit, onDi
             SectionLabel("Export month")
             Text(
                 "Everything banked in a month — the sets you worked, the meals you " +
-                    "planned and ate, the sims you raced, the weigh-ins you logged — as one CSV file each, ready " +
+                    "planned and ate, the weigh-ins you logged — as one CSV file each, ready " +
                     "for a spreadsheet.",
                 color = TextFaint,
                 style = inter(10.5f, lineHeight = 1.5f),

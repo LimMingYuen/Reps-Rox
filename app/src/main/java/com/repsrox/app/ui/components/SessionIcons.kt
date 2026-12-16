@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -16,7 +15,6 @@ import com.repsrox.app.data.SessionKind
 fun SessionKind.icon(): ImageVector = when (this) {
     SessionKind.RUN -> Icons.AutoMirrored.Filled.DirectionsRun
     SessionKind.STRENGTH -> Icons.Filled.FitnessCenter
-    SessionKind.RACE -> Icons.Filled.SportsScore
     SessionKind.REST -> Icons.Outlined.Bedtime
 }
 

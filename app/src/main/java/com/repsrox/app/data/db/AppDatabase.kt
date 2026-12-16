@@ -22,7 +22,7 @@ import java.time.LocalDate
         WorkoutProgressEntity::class,
         MetaEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -40,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
         /** One database for the process — the repositories all share it. */
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "repsrox.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { instance = it }
         }
@@ -59,6 +59,17 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
             "UPDATE sets SET unit = 'METRES' WHERE exerciseId IN " +
                 "(SELECT id FROM exercises WHERE target LIKE '% m' OR target LIKE '% m ·%')",
         )
+    }
+}
+
+/**
+ * Race sims are no longer a kind of session. A session planned as one reads as
+ * the run it was closest to, rather than failing to load.
+ */
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE sessions SET kind = 'RUN' WHERE kind = 'RACE'")
+        db.execSQL("UPDATE template_sessions SET kind = 'RUN' WHERE kind = 'RACE'")
     }
 }
 

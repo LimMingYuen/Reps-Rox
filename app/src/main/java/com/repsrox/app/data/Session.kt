@@ -103,7 +103,7 @@ fun Session.dayLabel(
     zone: ZoneId = ZoneId.systemDefault(),
 ): String = finishedAt.dayLabel(today, zone)
 
-/** The same dating for anything else banked at a moment — a raced sim, say. */
+/** The same dating for anything else banked at a moment — a weigh-in, say. */
 fun Instant.dayLabel(
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
