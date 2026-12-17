@@ -53,6 +53,7 @@ import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSubtle
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
@@ -211,16 +212,16 @@ private fun WeekHeader(
         Step(Icons.Filled.ChevronLeft, "Previous week") { onStep(-1) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                weekStart.weekLabel(today),
+                weekStart.weekLabel(today).uppercase(),
                 color = TextPrimary,
-                style = oswald(21f, FontWeight.W500, lineHeight = 1.15f, tracking = 0.02f),
+                style = display(34f),
                 textAlign = TextAlign.Center,
             )
             Text(
                 listOfNotNull(number?.takeIf { it >= 1 }?.let { "Week $it" }, detail)
                     .joinToString(" · "),
                 color = TextMeta,
-                style = mono(11f),
+                style = mono(12f),
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -230,12 +231,12 @@ private fun WeekHeader(
 
 @Composable
 private fun EmptyWeek() {
-    Panel {
-        Text("Nothing planned this week.", color = TextPrimary, style = oswald(20f, FontWeight.W500))
+    Panel(Modifier.fillMaxWidth()) {
+        Text("Nothing planned this week.", color = TextPrimary, style = oswald(24f, FontWeight.W700))
         Text(
             "Build a session, or import a plan.",
             color = TextSubtle,
-            style = inter(11.5f, lineHeight = 1.5f),
+            style = inter(12.5f, lineHeight = 1.5f),
             modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -282,22 +283,22 @@ private fun SessionRow(
                 Text(
                     session.date.dayOfWeek.getDisplayName(DateTextStyle.SHORT, Locale.US).uppercase(),
                     color = dayColor,
-                    style = oswald(13f, tracking = 0.06f),
+                    style = oswald(15f, FontWeight.W700, tracking = 0.06f),
                     textAlign = TextAlign.Center,
                 )
-                Text("${session.date.dayOfMonth}", color = TextDim, style = inter(10f))
+                Text("${session.date.dayOfMonth}", color = TextDim, style = inter(11f))
             }
             VerticalRule()
             Column(Modifier.weight(1f)) {
                 Text(
                     session.name,
                     color = nameColor,
-                    style = inter(13f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(14f, FontWeight.W500, lineHeight = 1.3f),
                 )
                 Text(
                     session.meta(today),
                     color = TextMeta,
-                    style = inter(10.5f),
+                    style = inter(12f),
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }

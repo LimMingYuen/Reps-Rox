@@ -70,7 +70,7 @@ fun ExportPlanDialog(markdown: String, onDismiss: () -> Unit) {
                     "training and weigh-ins as context. Sessions and Meals are read back " +
                     "in on import; Context never is.",
                 color = TextFaint,
-                style = inter(10.5f, lineHeight = 1.5f),
+                style = inter(12f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
             )
             Box(
@@ -82,7 +82,7 @@ fun ExportPlanDialog(markdown: String, onDismiss: () -> Unit) {
                     .padding(10.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text(markdown, color = TextPrimary, style = mono(10.5f).copy(lineHeight = 16.sp))
+                Text(markdown, color = TextPrimary, style = mono(12f).copy(lineHeight = 16.sp))
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -142,7 +142,7 @@ fun ImportPlanDialog(onDismiss: () -> Unit, onApply: (ParsedPlan) -> Unit) {
                     "import another — you do not plan a week at a time. Meals land on " +
                     "the dates they name; days left out are untouched.",
                 color = TextFaint,
-                style = inter(10.5f, lineHeight = 1.5f),
+                style = inter(12f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
             )
 
@@ -155,14 +155,14 @@ fun ImportPlanDialog(onDismiss: () -> Unit, onApply: (ParsedPlan) -> Unit) {
                     .padding(10.dp),
             ) {
                 if (text.isEmpty()) {
-                    Text("Paste your edited plan here…", color = TextDim, style = mono(10.5f))
+                    Text("Paste your edited plan here…", color = TextDim, style = mono(12f))
                 }
                 // Fills the whole box so a long-press anywhere in it reaches the field —
                 // and scrolls itself, which it cannot do inside a scrolling parent.
                 BasicTextField(
                     value = text,
                     onValueChange = { text = it.take(MAX_IMPORT_CHARS) },
-                    textStyle = mono(10.5f).copy(color = TextPrimary, lineHeight = 16.sp),
+                    textStyle = mono(12f).copy(color = TextPrimary, lineHeight = 16.sp),
                     cursorBrush = SolidColor(Accent),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
                 )
@@ -178,15 +178,15 @@ fun ImportPlanDialog(onDismiss: () -> Unit, onApply: (ParsedPlan) -> Unit) {
                 Text(
                     result.summary(),
                     color = TextMeta,
-                    style = mono(11f),
+                    style = mono(12f),
                     modifier = Modifier.padding(top = 10.dp),
                 )
                 result.problems.take(MAX_PROBLEMS_SHOWN).forEach { problem ->
-                    Text(problem, color = TextDim, style = inter(10f), modifier = Modifier.padding(top = 3.dp))
+                    Text(problem, color = TextDim, style = inter(11f), modifier = Modifier.padding(top = 3.dp))
                 }
                 val hidden = result.problems.size - MAX_PROBLEMS_SHOWN
                 if (hidden > 0) {
-                    Text("…and $hidden more skipped", color = TextDim, style = inter(10f), modifier = Modifier.padding(top = 3.dp))
+                    Text("…and $hidden more skipped", color = TextDim, style = inter(11f), modifier = Modifier.padding(top = 3.dp))
                 }
             }
 

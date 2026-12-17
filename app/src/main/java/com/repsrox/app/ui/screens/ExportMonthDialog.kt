@@ -87,7 +87,7 @@ fun ExportMonthDialog(history: ExportHistory, onClear: (YearMonth) -> Unit, onDi
                     "planned and ate, the weigh-ins you logged — as one CSV file each, ready " +
                     "for a spreadsheet.",
                 color = TextFaint,
-                style = inter(10.5f, lineHeight = 1.5f),
+                style = inter(12f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
             )
 
@@ -98,13 +98,13 @@ fun ExportMonthDialog(history: ExportHistory, onClear: (YearMonth) -> Unit, onDi
                     Text(
                         file.label,
                         color = if (file.rows > 0) TextPrimary else TextSubtle,
-                        style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                        style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
                         if (file.rows > 0) "${file.rows} rows" else "nothing",
                         color = TextFaint,
-                        style = mono(10.5f),
+                        style = mono(12f),
                     )
                 }
             }
@@ -119,7 +119,7 @@ fun ExportMonthDialog(history: ExportHistory, onClear: (YearMonth) -> Unit, onDi
                     else -> "Once shared, the month can be cleared from the app."
                 },
                 color = if (clearing) TextPrimary else TextFaint,
-                style = inter(10.5f, lineHeight = 1.5f),
+                style = inter(12f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 12.dp),
             )
 
@@ -172,7 +172,7 @@ private fun MonthStepper(month: YearMonth, latest: YearMonth, onChange: (YearMon
         Text(
             month.label(),
             color = TextPrimary,
-            style = inter(12.5f, FontWeight.W500, lineHeight = 1f),
+            style = inter(14.5f, FontWeight.W500, lineHeight = 1f),
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )

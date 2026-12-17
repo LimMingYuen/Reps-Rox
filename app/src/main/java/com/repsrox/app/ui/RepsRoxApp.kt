@@ -2,6 +2,9 @@ package com.repsrox.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +58,8 @@ import com.repsrox.app.ui.theme.Accent
 import com.repsrox.app.ui.theme.BorderSoft
 import com.repsrox.app.ui.theme.NavBg
 import com.repsrox.app.ui.theme.ScreenBg
+import com.repsrox.app.ui.theme.SurfaceBg
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.TextDim
 import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextPrimary
@@ -129,23 +134,29 @@ private fun TopBar(title: String, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+            .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Mark(size = 20.dp)
-        Text(
-            title,
-            color = TextPrimary,
-            style = oswald(14f, FontWeight.W600, tracking = 0.09f),
-        )
+        Mark(size = 22.dp)
+        // The screen's name is the headline: big, heavy and slanted.
+        Text(title, color = TextPrimary, style = display(34f))
         Spacer(Modifier.weight(1f))
-        Icon(
-            Icons.Outlined.Notifications,
-            contentDescription = "Notifications",
-            tint = TextMeta,
-            modifier = Modifier.size(17.dp),
-        )
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(SurfaceBg)
+                .border(1.dp, BorderSoft, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.Notifications,
+                contentDescription = "Notifications",
+                tint = TextPrimary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -170,15 +181,15 @@ private fun RowScope.NavItem(tab: NavTab, active: Boolean, onSelect: () -> Unit)
             .clickable(onClick = onSelect),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The active tab is marked by a rule above it, not a filled pill.
+        // The active tab is marked by a volt rule above it, not a filled pill.
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(2.dp)
+                .height(3.dp)
                 .background(if (active) Accent else Color.Transparent),
         )
         Column(
-            Modifier.padding(top = 9.dp, bottom = 11.dp),
+            Modifier.padding(top = 10.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -186,12 +197,12 @@ private fun RowScope.NavItem(tab: NavTab, active: Boolean, onSelect: () -> Unit)
                 tab.icon(active),
                 contentDescription = tab.label,
                 tint = tint,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
             Text(
                 tab.label,
                 color = tint,
-                style = inter(9.5f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
+                style = inter(11f, if (active) FontWeight.W600 else FontWeight.W500, lineHeight = 1f),
             )
         }
     }

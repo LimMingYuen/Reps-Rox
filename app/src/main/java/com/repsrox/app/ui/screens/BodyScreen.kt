@@ -50,6 +50,7 @@ import com.repsrox.app.ui.theme.TextDim
 import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSubtle
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
@@ -97,13 +98,13 @@ private fun ColumnScope.EmptyLog(onLog: () -> Unit) {
         Text(
             "No weigh-ins yet.",
             color = TextPrimary,
-            style = oswald(20f, FontWeight.W500),
+            style = oswald(24f, FontWeight.W700),
         )
         Text(
             "Log one each morning, before breakfast. The trend needs a fortnight " +
                 "before it says anything the scales don't.",
             color = TextSubtle,
-            style = inter(11.5f, lineHeight = 1.5f),
+            style = inter(12.5f, lineHeight = 1.5f),
             modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -127,11 +128,11 @@ private fun ColumnScope.WeightLog(
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(formatKilos(summary.latest.kg), color = TextPrimary, style = oswald(34f, FontWeight.W500))
+        Text(formatKilos(summary.latest.kg), color = TextPrimary, style = display(80f))
         Text(
             "kg · ${summary.latestLabel}",
             color = TextMeta,
-            style = inter(12f, lineHeight = 1f),
+            style = inter(13f, lineHeight = 1f),
             modifier = Modifier.padding(bottom = 3.dp),
         )
     }
@@ -180,7 +181,7 @@ private fun TrendPanel(entries: List<WeighIn>, summary: WeightSummary) {
             Text(
                 "One more weigh-in and the trend starts drawing.",
                 color = TextMeta,
-                style = inter(11.5f, lineHeight = 1.5f),
+                style = inter(12.5f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 10.dp),
             )
             return@Panel
@@ -201,7 +202,7 @@ private fun TrendPanel(entries: List<WeighIn>, summary: WeightSummary) {
         ) {
             // The months the log actually spans, in order, as the design's axis.
             entries.map { it.date.month }.distinct().forEach { month ->
-                Text(month.shortName(), color = TextDim, style = mono(9.5f))
+                Text(month.shortName(), color = TextDim, style = mono(11f))
             }
         }
     }
@@ -214,7 +215,7 @@ private fun MetricTile(label: String, value: String, modifier: Modifier = Modifi
         Text(
             value,
             color = TextPrimary,
-            style = oswald(20f, lineHeight = 1.2f),
+            style = oswald(24f, FontWeight.W700, lineHeight = 1.2f),
             modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -234,14 +235,14 @@ private fun History(entries: List<WeighIn>, onDelete: (LocalDate) -> Unit) {
                 Text(
                     "${entry.date.dayOfMonth} ${entry.date.month.shortName()}",
                     color = TextPrimary,
-                    style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                     modifier = Modifier.weight(1f),
                 )
-                Text(formatKilos(entry.kg), color = TextPrimary, style = oswald(13f))
+                Text(formatKilos(entry.kg), color = TextPrimary, style = oswald(15f, FontWeight.W700))
                 Text(
                     previous?.let { formatChange(entry.kg - it.kg) } ?: "—",
                     color = TextMeta,
-                    style = mono(10.5f),
+                    style = mono(12f),
                     textAlign = TextAlign.End,
                     modifier = Modifier.width(58.dp),
                 )

@@ -32,11 +32,13 @@ An Android app for tracking workouts and reps.
 
 ## Design
 
-The UI implements the `Reps and Rox App` Claude Design document. It is dark-only
-and brand-coloured — a near-black ground, one hot-orange accent (`#FF3B14`) used
-as a line and a mark rather than a fill, Oswald for figures and headings, Inter
-for everything else. Those decisions live in `ui/theme/`; screens take colour and
-type from there rather than hard-coding values.
+The UI follows the "bold athletic" redesign: dark-only, a true-black ground
+(`#0A0A0A`) with dark-grey cards, and one volt accent (`#D7FF3C`). Volt is the
+fill of the single main action on a screen and the mark of anything banked or
+done; text on volt is black. Screen titles and headline numbers use Oswald at
+its heaviest with a slant (`display()` in `Type.kt`), Inter for everything else.
+Those decisions live in `ui/theme/`; screens take colour and type from there
+rather than hard-coding values.
 
 Fonts are the Oswald and Inter **variable** files, bundled in `res/font/`. Each
 `FontWeight` registered in `Type.kt` pins the `wght` axis to its own instance.

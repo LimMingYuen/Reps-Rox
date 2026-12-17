@@ -80,7 +80,7 @@ fun MonthCalendar(
             Text(
                 "${month.month.getDisplayName(DateTextStyle.SHORT, Locale.US)} ${month.year}",
                 color = TextPrimary,
-                style = oswald(14f, FontWeight.W500),
+                style = oswald(16f, FontWeight.W700),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
@@ -92,7 +92,7 @@ fun MonthCalendar(
                 Text(
                     day.getDisplayName(DateTextStyle.NARROW, Locale.US),
                     color = TextFaint,
-                    style = inter(10f, lineHeight = 1f),
+                    style = inter(11f, lineHeight = 1f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )

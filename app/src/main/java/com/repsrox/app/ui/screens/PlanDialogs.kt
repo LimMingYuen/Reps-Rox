@@ -40,7 +40,7 @@ fun ConfirmDialog(
         Text(
             body,
             color = TextFaint,
-            style = inter(10.5f, lineHeight = 1.5f),
+            style = inter(12f, lineHeight = 1.5f),
             modifier = Modifier.padding(top = 10.dp),
         )
         Actions(confirm = confirm, enabled = true, onDismiss = onDismiss, onConfirm = onConfirm, dismiss = dismiss)

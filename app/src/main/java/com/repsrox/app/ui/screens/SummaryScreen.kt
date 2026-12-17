@@ -42,6 +42,7 @@ import com.repsrox.app.ui.components.RuledRow
 import com.repsrox.app.ui.components.SectionLabel
 import com.repsrox.app.ui.components.StatBlock
 import com.repsrox.app.ui.theme.Accent
+import com.repsrox.app.ui.theme.OnAccent
 import com.repsrox.app.ui.theme.AccentLineFaint
 import com.repsrox.app.ui.theme.AccentLineSoft
 import com.repsrox.app.ui.theme.AccentWash
@@ -49,6 +50,7 @@ import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
 import com.repsrox.app.ui.theme.TextSubtle
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
@@ -89,13 +91,13 @@ private fun ColumnScope.NothingBanked(onStart: () -> Unit) {
         Text(
             "No session banked yet.",
             color = TextPrimary,
-            style = oswald(20f, FontWeight.W500),
+            style = oswald(24f, FontWeight.W700),
         )
         Text(
             "Work through a session and finish it, and what you actually lifted " +
                 "lands here — duration, tonnage and every set you banked.",
             color = TextSubtle,
-            style = inter(11.5f, lineHeight = 1.5f),
+            style = inter(12.5f, lineHeight = 1.5f),
             modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -113,22 +115,24 @@ private fun ColumnScope.Banked(
     onTrain: () -> Unit,
     onDone: () -> Unit,
 ) {
+    // The one volt block on the screen: the session is banked, so it gets the fill.
     Panel(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = AccentLineFaint,
-        contentPadding = PaddingValues(16.dp),
+        background = Accent,
+        borderColor = Accent,
+        contentPadding = PaddingValues(18.dp),
     ) {
-        SectionLabel("Session banked", color = Accent)
+        SectionLabel("Session banked", color = OnAccent)
         Text(
-            session.name,
-            color = TextPrimary,
-            style = oswald(22f, FontWeight.W500, lineHeight = 1.15f),
+            session.name.uppercase(),
+            color = OnAccent,
+            style = display(48f),
             modifier = Modifier.padding(top = 8.dp),
         )
         Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-            StatBlock(formatMinutes(session.seconds), "duration", Modifier.weight(1f), valueSize = 20f)
-            StatBlock(formatVolume(session.volumeKg), "volume", Modifier.weight(1f), valueSize = 20f)
-            StatBlock("${session.totalSets}", "sets", Modifier.weight(1f), valueSize = 20f)
+            StatBlock(formatMinutes(session.seconds), "duration", Modifier.weight(1f), valueSize = 26f, valueColor = OnAccent, labelColor = OnAccent)
+            StatBlock(formatVolume(session.volumeKg), "volume", Modifier.weight(1f), valueSize = 26f, valueColor = OnAccent, labelColor = OnAccent)
+            StatBlock("${session.totalSets}", "sets", Modifier.weight(1f), valueSize = 26f, valueColor = OnAccent, labelColor = OnAccent)
         }
     }
 
@@ -156,12 +160,12 @@ private fun ColumnScope.Banked(
                     Text(
                         "${top.exercise} · ${top.set.reps} × ${top.set.kg} kg",
                         color = TextPrimary,
-                        style = inter(13f, FontWeight.W500, lineHeight = 1.3f),
+                        style = inter(14f, FontWeight.W500, lineHeight = 1.3f),
                     )
                     Text(
                         "Heaviest set of the session.",
                         color = TextSecondary,
-                        style = inter(11f),
+                        style = inter(12f),
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -176,10 +180,10 @@ private fun ColumnScope.Banked(
                 Text(
                     exercise.name,
                     color = TextPrimary,
-                    style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                     modifier = Modifier.weight(1f),
                 )
-                Text(exercise.detail(), color = TextSecondary, style = mono(11.5f))
+                Text(exercise.detail(), color = TextSecondary, style = mono(13f))
             }
         }
     }
@@ -202,7 +206,7 @@ private fun ColumnScope.Banked(
                 "Training day: calorie target up $TRAINING_KCAL kcal to " +
                     "${formatKcal(targetKcal(training = true))}. Protein holds at $TARGET_PROTEIN_G g.",
                 color = TextSubtle,
-                style = inter(11.5f, lineHeight = 1.5f),
+                style = inter(12.5f, lineHeight = 1.5f),
             )
         }
     }

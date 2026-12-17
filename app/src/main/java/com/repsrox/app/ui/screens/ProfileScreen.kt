@@ -46,6 +46,7 @@ import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
 import com.repsrox.app.ui.theme.TextSubtle
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
@@ -131,7 +132,7 @@ private fun Identity(profile: ProfileState, onEdit: () -> Unit) {
             Text(
                 initialsOf(profile.name.orEmpty()),
                 color = Accent,
-                style = oswald(17f),
+                style = oswald(20f, FontWeight.W700),
                 textAlign = TextAlign.Center,
             )
         }
@@ -141,12 +142,12 @@ private fun Identity(profile: ProfileState, onEdit: () -> Unit) {
             Text(
                 profile.name?.uppercase() ?: "ADD YOUR NAME",
                 color = if (profile.name == null) TextSubtle else TextPrimary,
-                style = oswald(17f, FontWeight.W500, lineHeight = 1.2f, tracking = 0.03f),
+                style = display(36f),
             )
             Text(
                 weight,
                 color = TextMeta,
-                style = inter(11f),
+                style = inter(12f),
                 modifier = Modifier.padding(top = 3.dp),
             )
         }
@@ -171,19 +172,19 @@ private fun BodyCard(latestKg: Float?, onOpen: () -> Unit) {
                 Text(
                     "Bodyweight",
                     color = TextPrimary,
-                    style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                 )
                 Text(
                     latestKg?.let { "${formatKilos(it)} kg at the last weigh-in" } ?: "No weigh-in logged yet",
                     color = TextMeta,
-                    style = inter(11f),
+                    style = inter(12f),
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
             Text(
                 (if (latestKg == null) "Log" else "Open").uppercase(),
                 color = Accent,
-                style = inter(11f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
+                style = inter(12f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
             )
         }
     }
@@ -198,7 +199,7 @@ private fun RecordList(title: String, records: List<PersonalRecord>, empty: Stri
             Text(
                 empty,
                 color = TextSubtle,
-                style = inter(11.5f, lineHeight = 1.5f),
+                style = inter(12.5f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -207,15 +208,15 @@ private fun RecordList(title: String, records: List<PersonalRecord>, empty: Stri
                 Text(
                     record.name,
                     color = TextPrimary,
-                    style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                     modifier = Modifier.weight(1f),
                 )
-                Text(record.value, color = TextPrimary, style = oswald(13f))
+                Text(record.value, color = TextPrimary, style = oswald(15f, FontWeight.W700))
                 if (record.whenLabel != null) {
                     Text(
                         record.whenLabel,
                         color = TextFaint,
-                        style = mono(10.5f),
+                        style = mono(12f),
                         textAlign = TextAlign.End,
                         modifier = Modifier.width(52.dp),
                     )

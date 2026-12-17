@@ -26,6 +26,7 @@ import com.repsrox.app.ui.components.RuledRow
 import com.repsrox.app.ui.components.SectionLabel
 import com.repsrox.app.ui.components.StatBlock
 import com.repsrox.app.ui.theme.Accent
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.AccentLine
 import com.repsrox.app.ui.theme.AccentTint
 import com.repsrox.app.ui.theme.TextDim
@@ -60,16 +61,16 @@ fun RunScreen(viewModel: RepsRoxViewModel) {
             SectionLabel("Zone 2 · easy 8 km")
             Text(
                 formatMinutes(viewModel.runSeconds),
-                color = TextPrimary,
-                style = oswald(58f, tracking = -0.01f),
+                color = Accent,
+                style = display(104f),
                 modifier = Modifier.padding(top = 8.dp),
             )
             Row(
                 Modifier.padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                StatBlock(viewModel.runKilometres, "km", valueSize = 20f)
-                StatBlock(viewModel.runPace ?: "—", "/km avg", valueSize = 20f)
+                StatBlock(viewModel.runKilometres, "km", valueSize = 30f)
+                StatBlock(viewModel.runPace ?: "—", "/km avg", valueSize = 30f)
             }
         }
 
@@ -80,7 +81,7 @@ fun RunScreen(viewModel: RepsRoxViewModel) {
                     Text(
                         "${index + 1}",
                         color = TextSecondary,
-                        style = oswald(11f),
+                        style = oswald(12f, FontWeight.W700),
                         modifier = Modifier.width(22.dp),
                     )
                     Meter(
@@ -90,7 +91,7 @@ fun RunScreen(viewModel: RepsRoxViewModel) {
                         height = 5.dp,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(formatMinutes(split), color = TextPrimary, style = mono(12f, FontWeight.W500))
+                    Text(formatMinutes(split), color = TextPrimary, style = mono(13f, FontWeight.W500))
                 }
             }
             // The kilometre being run, shown as it fills rather than only once closed.
@@ -99,7 +100,7 @@ fun RunScreen(viewModel: RepsRoxViewModel) {
                     Text(
                         "${splits.size + 1}",
                         color = TextDim,
-                        style = oswald(11f),
+                        style = oswald(12f, FontWeight.W700),
                         modifier = Modifier.width(22.dp),
                     )
                     Meter(
@@ -112,7 +113,7 @@ fun RunScreen(viewModel: RepsRoxViewModel) {
                     Text(
                         formatMinutes(viewModel.currentLapSeconds),
                         color = TextDim,
-                        style = mono(12f, FontWeight.W500),
+                        style = mono(13f, FontWeight.W500),
                     )
                 }
             }

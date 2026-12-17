@@ -137,7 +137,7 @@ fun AddExerciseDialog(
                         onValueChange = { load = it },
                         suffix = "kg",
                         placeholder = "—",
-                        textStyle = oswald(18f, FontWeight.W500),
+                        textStyle = oswald(22f, FontWeight.W700),
                     )
                 }
             }
@@ -145,7 +145,7 @@ fun AddExerciseDialog(
             Text(
                 "Leave the load empty for bodyweight work.",
                 color = TextFaint,
-                style = inter(10.5f),
+                style = inter(12f),
                 modifier = Modifier.padding(top = 8.dp),
             )
             if (sets.isNotBlank() && setCount !in SETS_RANGE) {
@@ -238,7 +238,7 @@ fun EditSetDialog(
                         onValueChange = { load = it },
                         suffix = "kg",
                         placeholder = "—",
-                        textStyle = oswald(18f, FontWeight.W500),
+                        textStyle = oswald(22f, FontWeight.W700),
                     )
                 }
             }
@@ -287,7 +287,7 @@ private fun Count(
             onValueChange = onValueChange,
             suffix = "",
             placeholder = placeholder,
-            textStyle = oswald(18f, FontWeight.W500),
+            textStyle = oswald(22f, FontWeight.W700),
             decimal = false,
         )
     }
@@ -295,5 +295,5 @@ private fun Count(
 
 @Composable
 private fun Hint(text: String) {
-    Text(text, color = TextMeta, style = inter(10.5f), modifier = Modifier.padding(top = 5.dp))
+    Text(text, color = TextMeta, style = inter(12f), modifier = Modifier.padding(top = 5.dp))
 }

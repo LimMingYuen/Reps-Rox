@@ -102,7 +102,7 @@ fun MealDialog(
                 onValueChange = { detail = it },
                 placeholder = "Oats, whey, banana",
                 maxChars = MEAL_DETAIL_MAX_CHARS,
-                textStyle = inter(12.5f, lineHeight = 1.3f),
+                textStyle = inter(14.5f, lineHeight = 1.3f),
                 modifier = Modifier.padding(top = 10.dp),
             )
 
@@ -120,7 +120,7 @@ fun MealDialog(
             Text(
                 "Leave a figure empty if you're not counting it.",
                 color = TextFaint,
-                style = inter(10.5f),
+                style = inter(12f),
                 modifier = Modifier.padding(top = 8.dp),
             )
             if (kcal.isNotBlank() && (kcalValue == null || kcalValue !in KCAL_RANGE)) {
@@ -196,7 +196,7 @@ private fun Figure(
             onValueChange = onValueChange,
             suffix = suffix,
             placeholder = "—",
-            textStyle = oswald(18f, FontWeight.W500),
+            textStyle = oswald(22f, FontWeight.W700),
             decimal = false,
         )
     }
@@ -204,7 +204,7 @@ private fun Figure(
 
 @Composable
 private fun MealHint(text: String) {
-    Text(text, color = TextMeta, style = inter(10.5f), modifier = Modifier.padding(top = 5.dp))
+    Text(text, color = TextMeta, style = inter(12f), modifier = Modifier.padding(top = 5.dp))
 }
 
 /** A blank figure is zero; anything else has to read as a whole one. */
