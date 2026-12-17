@@ -220,7 +220,7 @@ private fun ExerciseList(exercises: List<Exercise>, onEdit: (Int) -> Unit, onRem
                 "Nothing prescribed yet. Add the movements you'll work through, " +
                     "in the order you'll take them.",
                 color = TextFaint,
-                style = inter(11.5f, lineHeight = 1.5f),
+                style = inter(12.5f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
             )
             return@Column
@@ -231,16 +231,16 @@ private fun ExerciseList(exercises: List<Exercise>, onEdit: (Int) -> Unit, onRem
                 Text(
                     "${index + 1}",
                     color = TextDim,
-                    style = oswald(11f),
+                    style = oswald(12f, FontWeight.W700),
                     modifier = Modifier.width(14.dp),
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
                         exercise.name,
                         color = TextPrimary,
-                        style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                        style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                     )
-                    Text(exercise.target, color = TextMeta, style = mono(10.5f))
+                    Text(exercise.target, color = TextMeta, style = mono(12f))
                 }
                 // Drawn small to sit quietly in the row, with a finger-sized target.
                 Box(

@@ -82,7 +82,7 @@ fun LogWeighInDialog(
                 onValueChange = { weight = it },
                 suffix = "kg",
                 placeholder = "0.0",
-                textStyle = oswald(28f, FontWeight.W500),
+                textStyle = oswald(34f, FontWeight.W700),
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .focusRequester(focus),
@@ -92,7 +92,7 @@ fun LogWeighInDialog(
                     "Between ${WEIGHT_RANGE_KG.start.toInt()} and " +
                         "${WEIGHT_RANGE_KG.endInclusive.toInt()} kg",
                     color = TextMeta,
-                    style = inter(10.5f),
+                    style = inter(12f),
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }

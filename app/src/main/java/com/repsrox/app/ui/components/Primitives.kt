@@ -38,12 +38,15 @@ import com.repsrox.app.ui.theme.BorderAction
 import com.repsrox.app.ui.theme.BorderSoft
 import com.repsrox.app.ui.theme.Hairline
 import com.repsrox.app.ui.theme.Kicker
+import com.repsrox.app.ui.theme.OnAccent
 import com.repsrox.app.ui.theme.RingTodo
 import com.repsrox.app.ui.theme.SurfaceBg
 import com.repsrox.app.ui.theme.TextFaint
 import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextOnAction
 import com.repsrox.app.ui.theme.TextPrimary
+import com.repsrox.app.ui.theme.TrackSoft
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.oswald
 
@@ -53,24 +56,24 @@ fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = TextFaint,
-    tracking: Float = 0.14f,
+    tracking: Float = 0.12f,
 ) {
-    val style = if (tracking == 0.14f) Kicker else inter(10f, FontWeight.W400, lineHeight = 1f, tracking = tracking)
+    val style = if (tracking == 0.12f) Kicker else inter(11f, FontWeight.W600, lineHeight = 1f, tracking = tracking)
     Text(text.uppercase(), modifier, color = color, style = style)
 }
 
-/** The design's one card: #1a1b1e, a hairline outline, 8px radius. */
+/** The design's one card: #161616, a hairline outline, 18dp radius. */
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     borderColor: Color = BorderSoft,
     background: Color = SurfaceBg,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier
             .clip(shape)
@@ -89,11 +92,13 @@ fun StatBlock(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
-    valueSize: Float = 17f,
+    valueSize: Float = 22f,
+    valueColor: Color = TextPrimary,
+    labelColor: Color = TextMeta,
 ) {
-    Column(modifier) {
-        Text(value, color = TextPrimary, style = oswald(valueSize))
-        Text(label, color = TextMeta, style = inter(10f))
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = valueColor, style = oswald(valueSize, FontWeight.W700))
+        Text(label, color = labelColor, style = inter(11f, FontWeight.W600))
     }
 }
 
@@ -125,8 +130,8 @@ fun Meter(
     fraction: Float,
     modifier: Modifier = Modifier,
     color: Color = Accent,
-    track: Color = Hairline,
-    height: Dp = 5.dp,
+    track: Color = TrackSoft,
+    height: Dp = 6.dp,
 ) {
     val shape = RoundedCornerShape(percent = 50)
     Box(
@@ -190,7 +195,12 @@ fun SegmentRing(
 
 private const val VIEW_BOX = 108f
 
-/** The primary action: an accent outline on nothing, never a fill. */
+/**
+ * The primary action: a solid volt block with black display type. Callers grey
+ * it out by passing [BorderAction] as the border (their "can't save yet" state),
+ * which draws it as a dim outline instead; any other border keeps the accent
+ * outline for the rarer tinted variant.
+ */
 @Composable
 fun AccentAction(
     label: String,
@@ -198,11 +208,19 @@ fun AccentAction(
     icon: ImageVector? = null,
     background: Color = Color.Transparent,
     borderColor: Color = Accent,
-    verticalPadding: Dp = 12.dp,
+    verticalPadding: Dp = 14.dp,
     onClick: () -> Unit,
-) = OutlinedAction(
-    label, modifier, icon, Accent, borderColor, background, verticalPadding, 12.dp, onClick,
-)
+) = when (borderColor) {
+    Accent -> ActionBlock(
+        label, modifier, icon, OnAccent, Accent, Accent, verticalPadding, 14.dp, bold = true, onClick,
+    )
+    BorderAction -> ActionBlock(
+        label, modifier, icon, TextFaint, BorderAction, background, verticalPadding, 14.dp, bold = true, onClick,
+    )
+    else -> ActionBlock(
+        label, modifier, icon, Accent, borderColor, background, verticalPadding, 14.dp, bold = true, onClick,
+    )
+}
 
 /** The secondary action: a neutral outline, dimmer label. */
 @Composable
@@ -210,16 +228,17 @@ fun QuietAction(
     label: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    verticalPadding: Dp = 12.dp,
+    // Taller than the label needs, so it stands level with an [AccentAction] beside it.
+    verticalPadding: Dp = 20.dp,
     horizontalPadding: Dp = 12.dp,
     onClick: () -> Unit,
-) = OutlinedAction(
+) = ActionBlock(
     label, modifier, icon, TextOnAction, BorderAction, Color.Transparent,
-    verticalPadding, horizontalPadding, onClick,
+    verticalPadding, horizontalPadding, bold = false, onClick,
 )
 
 @Composable
-private fun OutlinedAction(
+private fun ActionBlock(
     label: String,
     modifier: Modifier,
     icon: ImageVector?,
@@ -228,9 +247,10 @@ private fun OutlinedAction(
     background: Color,
     verticalPadding: Dp,
     horizontalPadding: Dp,
+    bold: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .clip(shape)
@@ -242,12 +262,12 @@ private fun OutlinedAction(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(13.dp))
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(if (bold) 18.dp else 15.dp))
         }
         Text(
-            label.uppercase(),
+            if (bold) label.uppercase() else label,
             color = contentColor,
-            style = inter(12f, FontWeight.W600, lineHeight = 1f, tracking = 0.06f),
+            style = if (bold) display(19f) else inter(13f, FontWeight.W600, lineHeight = 1f),
         )
     }
 }

@@ -99,7 +99,7 @@ fun NumberField(
         Text(
             suffix,
             color = TextMeta,
-            style = inter(12f, lineHeight = 1f),
+            style = inter(13f, lineHeight = 1f),
             modifier = Modifier.padding(bottom = 3.dp),
         )
     }
@@ -112,7 +112,7 @@ fun PlainTextField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    textStyle: TextStyle = inter(13.5f, FontWeight.W500, lineHeight = 1.3f),
+    textStyle: TextStyle = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
     maxChars: Int = 40,
 ) {
     FieldFrame(modifier) {
@@ -163,7 +163,7 @@ fun DateStepper(
         Text(
             date.stepperLabel(today),
             color = TextPrimary,
-            style = inter(12.5f, FontWeight.W500, lineHeight = 1f),
+            style = inter(14.5f, FontWeight.W500, lineHeight = 1f),
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
@@ -227,7 +227,7 @@ fun ChoiceChip(
         Text(
             label.uppercase(),
             color = ink,
-            style = inter(10.5f, FontWeight.W600, lineHeight = 1f, tracking = 0.05f),
+            style = inter(12f, FontWeight.W600, lineHeight = 1f, tracking = 0.05f),
         )
     }
 }

@@ -100,13 +100,13 @@ fun FuelScreen(
                 Text(
                     "${formatKcal(summary.targetKcal)} kcal",
                     color = TextPrimary,
-                    style = oswald(26f, FontWeight.W500, lineHeight = 1.15f),
+                    style = oswald(30f, FontWeight.W700, lineHeight = 1.15f),
                 )
                 if (training) {
                     Text(
                         "+$TRAINING_KCAL for training",
                         color = Accent,
-                        style = inter(11f, FontWeight.W500, lineHeight = 1f),
+                        style = inter(12f, FontWeight.W500, lineHeight = 1f),
                         modifier = Modifier.padding(bottom = 3.dp),
                     )
                 }
@@ -114,7 +114,7 @@ fun FuelScreen(
             Text(
                 summary.meta(),
                 color = TextMeta,
-                style = mono(11f),
+                style = mono(12f),
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -129,9 +129,9 @@ fun FuelScreen(
                         Text(
                             macro.label,
                             color = TextPrimary,
-                            style = inter(12f, FontWeight.W500, lineHeight = 1f),
+                            style = inter(13f, FontWeight.W500, lineHeight = 1f),
                         )
-                        Text(macro.value, color = TextSecondary, style = mono(12f))
+                        Text(macro.value, color = TextSecondary, style = mono(13f))
                     }
                     Meter(
                         fraction = macro.percent / 100f,
@@ -150,7 +150,7 @@ fun FuelScreen(
                 Text(
                     "Nothing planned for this day. Add a meal and it lands here.",
                     color = TextSubtle,
-                    style = inter(11.5f, lineHeight = 1.5f),
+                    style = inter(12.5f, lineHeight = 1.5f),
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -175,7 +175,7 @@ fun FuelScreen(
             "No food search here — you write the day's meals yourself, and the target " +
                 "moves with training load. Protein is the only macro with a hard floor.",
             color = TextFaint,
-            style = inter(11f, lineHeight = 1.55f),
+            style = inter(12f, lineHeight = 1.55f),
         )
     }
 
@@ -231,11 +231,11 @@ private fun MealRow(
                 meal.name,
                 // Once it's banked the row recedes.
                 color = if (meal.logged) TextMuted else TextPrimary,
-                style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
             )
-            Text(meal.meta(), color = TextMeta, style = inter(10.5f))
+            Text(meal.meta(), color = TextMeta, style = inter(12f))
         }
-        Text(meal.kcalLabel(), color = TextSecondary, style = mono(11.5f, FontWeight.W500))
+        Text(meal.kcalLabel(), color = TextSecondary, style = mono(13f, FontWeight.W500))
         RowAction(Icons.Filled.Edit, "Edit ${meal.name}", onEdit)
         RowAction(Icons.Outlined.Close, "Remove ${meal.name}", onDelete)
     }

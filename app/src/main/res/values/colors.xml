@@ -1,5 +1,5 @@
 <resources>
     <!-- The mark sits on the app's own ground rather than a coloured plate. -->
-    <color name="ic_launcher_background">#FF101113</color>
-    <color name="screen_bg">#FF101113</color>
+    <color name="ic_launcher_background">#FF0A0A0A</color>
+    <color name="screen_bg">#FF0A0A0A</color>
 </resources>

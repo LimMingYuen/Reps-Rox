@@ -4,6 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.repsrox.app.R
@@ -37,13 +38,23 @@ fun oswald(
     weight: FontWeight = FontWeight.W600,
     lineHeight: Float = 1f,
     tracking: Float = 0f,
+    italic: Boolean = false,
 ) = TextStyle(
     fontFamily = Oswald,
     fontWeight = weight,
+    fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
     fontSize = size.sp,
     lineHeight = (size * lineHeight).sp,
     letterSpacing = (size * tracking).sp,
 )
+
+/**
+ * The athletic display face: Oswald at its heaviest, slanted. Oswald ships no
+ * italic, so Compose synthesises the slant — that is the intended look. Callers
+ * upper-case the text themselves, as the design sets every display line in caps.
+ */
+fun display(size: Float, lineHeight: Float = 1f) =
+    oswald(size, FontWeight.W700, lineHeight = lineHeight, italic = true)
 
 fun inter(
     size: Float,
@@ -69,8 +80,8 @@ fun mono(
     lineHeight = size.sp,
 )
 
-/** The recurring all-caps section label: Inter 10/400 at .14em. */
-val Kicker = inter(10f, FontWeight.W400, lineHeight = 1f, tracking = 0.14f)
+/** The recurring all-caps section label: Inter 11/600 at .12em. */
+val Kicker = inter(11f, FontWeight.W600, lineHeight = 1f, tracking = 0.12f)
 
 val Typography = Typography(
     bodyLarge = inter(15f, FontWeight.W400, lineHeight = 1.55f),

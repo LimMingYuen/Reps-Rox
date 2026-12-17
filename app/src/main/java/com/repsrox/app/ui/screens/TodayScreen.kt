@@ -66,6 +66,7 @@ import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
 import com.repsrox.app.ui.theme.Track
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
@@ -114,7 +115,7 @@ fun TodayScreen(
             Text(
                 weekNumber?.let { "Week $it" } ?: "This week",
                 color = TextPrimary,
-                style = oswald(26f, FontWeight.W500, lineHeight = 1.15f, tracking = 0.02f),
+                style = oswald(26f, FontWeight.W700, lineHeight = 1.15f),
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
@@ -137,12 +138,12 @@ fun TodayScreen(
                         withStyle(SpanStyle(fontSize = 12.sp, color = TextMeta)) { append(" kg") }
                     },
                     color = TextPrimary,
-                    style = oswald(22f, lineHeight = 1.2f),
+                    style = oswald(28f, FontWeight.W700, lineHeight = 1.2f),
                 )
                 Text(
                     weight?.fortnightChange?.let { "${formatSigned(it)} in 14d" } ?: "log a weigh-in",
                     color = if (weight?.fortnightChange != null) Accent else TextMeta,
-                    style = inter(11f, lineHeight = 1f),
+                    style = inter(12f, lineHeight = 1f),
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
@@ -151,13 +152,13 @@ fun TodayScreen(
                 Text(
                     load?.sessions?.toString() ?: "—",
                     color = TextPrimary,
-                    style = oswald(22f, lineHeight = 1.2f),
+                    style = oswald(28f, FontWeight.W700, lineHeight = 1.2f),
                 )
                 Text(
                     // Still reading off disk: a neutral caption over a claim.
                     load?.caption() ?: "sessions",
                     color = if (load != null && load.volumeKg > 0f) Accent else TextMeta,
-                    style = inter(11f, lineHeight = 1f),
+                    style = inter(12f, lineHeight = 1f),
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
@@ -187,7 +188,7 @@ fun TodayScreen(
                 banked.isEmpty() -> Text(
                     "Nothing banked yet. Finish a session and it lands here.",
                     color = TextMeta,
-                    style = inter(11.5f, lineHeight = 1.5f),
+                    style = inter(12.5f, lineHeight = 1.5f),
                 )
                 // Only strength sessions are banked, so they all read as one kind.
                 else -> banked.take(3).forEach { session ->
@@ -202,16 +203,16 @@ fun TodayScreen(
                             Text(
                                 session.name,
                                 color = TextPrimary,
-                                style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                                style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                             )
                             Text(
                                 "${formatMinutes(session.seconds)} · " +
                                     "${formatVolume(session.volumeKg)} · ${session.totalSets} sets",
                                 color = TextMeta,
-                                style = inter(10.5f),
+                                style = inter(12f),
                             )
                         }
-                        Text(session.dayLabel(), color = TextFaint, style = mono(11f))
+                        Text(session.dayLabel(), color = TextFaint, style = mono(12f))
                     }
                 }
             }
@@ -246,12 +247,12 @@ private fun TodaySessionCard(
             Text(
                 "Today · open".uppercase(),
                 color = Accent,
-                style = inter(10f, FontWeight.W500, lineHeight = 1f, tracking = 0.12f),
+                style = inter(11f, FontWeight.W500, lineHeight = 1f, tracking = 0.12f),
             )
             Text(
-                "Nothing planned",
+                "Nothing planned".uppercase(),
                 color = TextPrimary,
-                style = oswald(21f, FontWeight.W500, lineHeight = 1.15f, tracking = 0.02f),
+                style = display(34f),
             )
             AccentAction(
                 "Plan a session",
@@ -272,17 +273,17 @@ private fun TodaySessionCard(
             Text(
                 "Today · ${session.kind.name.lowercase()}".uppercase(),
                 color = Accent,
-                style = inter(10f, FontWeight.W500, lineHeight = 1f, tracking = 0.12f),
+                style = inter(11f, FontWeight.W500, lineHeight = 1f, tracking = 0.12f),
             )
             Spacer(Modifier.weight(1f))
             if (session.done) {
-                Text("banked", color = TextMeta, style = mono(11f))
+                Text("banked", color = TextMeta, style = mono(12f))
             }
         }
         Text(
-            session.name,
+            session.name.uppercase(),
             color = TextPrimary,
-            style = oswald(21f, FontWeight.W500, lineHeight = 1.15f, tracking = 0.02f),
+            style = display(44f),
         )
         // A session that prescribes exercises can be counted; a run is described
         // by the line it was written with.
@@ -295,7 +296,7 @@ private fun TodaySessionCard(
                 }
             }
         } else if (session.note.isNotBlank()) {
-            Text(session.note, color = TextSecondary, style = inter(12f, lineHeight = 1.4f))
+            Text(session.note, color = TextSecondary, style = inter(13f, lineHeight = 1.4f))
         }
         AccentAction(
             if (session.done) "Open summary" else "Start session",
@@ -334,13 +335,13 @@ private fun WeekRingCard(
         ) {
             // No plan still draws the empty eight, rather than a bare circle.
             SegmentRing(size = 74.dp, done = banked, total = planned.takeIf { it > 0 } ?: 8, strokeWidth = 9f) {
-                Text("$banked/$planned", color = TextPrimary, style = oswald(17f))
+                Text("$banked/$planned", color = TextPrimary, style = oswald(20f, FontWeight.W700))
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     "This week's sessions",
                     color = TextPrimary,
-                    style = inter(14f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(15f, FontWeight.W500, lineHeight = 1.3f),
                 )
                 Text(
                     when {
@@ -349,13 +350,13 @@ private fun WeekRingCard(
                         else -> "$banked of $planned banked. Next up: ${next.name}."
                     },
                     color = TextSecondary,
-                    style = inter(11.5f, lineHeight = 1.5f),
+                    style = inter(12.5f, lineHeight = 1.5f),
                     modifier = Modifier.padding(top = 3.dp),
                 )
                 Text(
                     "See the week →".uppercase(),
                     color = Accent,
-                    style = inter(11f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
+                    style = inter(12f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
                     modifier = Modifier
                         .padding(top = 8.dp)
                         .clickable(onClick = onSeeWeek),
@@ -384,7 +385,7 @@ private fun FuelStrip(summary: FuelSummary?, onClick: () -> Unit) {
                 Text(
                     protein?.let { "Protein ${it.value}" } ?: "Plan today's meals",
                     color = TextPrimary,
-                    style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                    style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                 )
                 Meter(
                     fraction = (protein?.percent ?: 0) / 100f,
@@ -396,7 +397,7 @@ private fun FuelStrip(summary: FuelSummary?, onClick: () -> Unit) {
             Text(
                 summary?.let { "${formatKcal(it.targetKcal)} kcal" } ?: "—",
                 color = TextMeta,
-                style = mono(11f),
+                style = mono(12f),
             )
         }
     }

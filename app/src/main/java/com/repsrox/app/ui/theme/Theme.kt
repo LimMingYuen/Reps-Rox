@@ -6,13 +6,13 @@ import androidx.compose.runtime.Composable
 
 /**
  * The design is dark-only and brand-coloured, so there is no light scheme and
- * no dynamic colour — the accent is the identity.
+ * no dynamic colour — the volt accent is the identity.
  */
 private val RepsRoxColorScheme = darkColorScheme(
     primary = Accent,
-    onPrimary = ScreenBg,
+    onPrimary = OnAccent,
     secondary = Accent,
-    onSecondary = ScreenBg,
+    onSecondary = OnAccent,
     background = ScreenBg,
     onBackground = TextPrimary,
     surface = SurfaceBg,

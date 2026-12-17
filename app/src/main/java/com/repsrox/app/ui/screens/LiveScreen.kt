@@ -1,5 +1,8 @@
 package com.repsrox.app.ui.screens
 
+import androidx.compose.ui.graphics.Color
+import com.repsrox.app.ui.components.Meter
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -54,6 +57,7 @@ import com.repsrox.app.ui.components.QuietAction
 import com.repsrox.app.ui.components.RuledRow
 import com.repsrox.app.ui.components.SectionLabel
 import com.repsrox.app.ui.theme.Accent
+import com.repsrox.app.ui.theme.OnAccent
 import com.repsrox.app.ui.theme.AccentLine
 import com.repsrox.app.ui.theme.AccentLineSoft
 import com.repsrox.app.ui.theme.AccentSet
@@ -70,6 +74,7 @@ import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
 import com.repsrox.app.ui.theme.TextSubtle
+import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
@@ -110,14 +115,14 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
             Text(
                 formatMinutes(viewModel.sessionSeconds),
                 color = TextPrimary,
-                style = oswald(30f, tracking = 0.02f),
+                style = oswald(36f, FontWeight.W700, tracking = 0.02f),
             )
             if (viewModel.sessionOn) RecordingPulse() else PausedLabel(viewModel.sessionSeconds)
             Spacer(Modifier.weight(1f))
             Text(
                 "${viewModel.totalSetsDone}/${viewModel.plannedSets} sets",
                 color = TextMeta,
-                style = mono(11f),
+                style = mono(12f),
             )
         }
 
@@ -125,7 +130,7 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
             Text(
                 session.name,
                 color = TextSecondary,
-                style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -139,12 +144,12 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    exercise.name,
+                    exercise.name.uppercase(),
                     color = TextPrimary,
-                    style = oswald(19f, FontWeight.W500, lineHeight = 1.15f, tracking = 0.02f),
+                    style = display(34f),
                 )
                 Spacer(Modifier.weight(1f))
-                Text(exercise.target, color = TextSecondary, style = mono(11.5f))
+                Text(exercise.target, color = TextSecondary, style = mono(13f))
                 // Drawn small to sit quietly in the card, with a finger-sized target.
                 Box(
                     Modifier
@@ -176,7 +181,7 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
                 "Tap a set to bank it. Hold one to change its weight or reps; " +
                     "the pencil changes how many sets.",
                 color = TextFaint,
-                style = inter(10.5f),
+                style = inter(12f),
             )
         }
 
@@ -196,7 +201,7 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
                     Text(
                         "${index + 1}",
                         color = if (isCurrent) Accent else TextDim,
-                        style = oswald(11f),
+                        style = oswald(12f, FontWeight.W700),
                         modifier = Modifier.width(14.dp),
                     )
                     Text(
@@ -206,13 +211,13 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
                             complete -> TextMuted
                             else -> TextPrimary
                         },
-                        style = inter(12.5f, FontWeight.W500, lineHeight = 1.3f),
+                        style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
                         "${viewModel.setsDone[index]}/${item.sets.size}",
                         color = TextFaint,
-                        style = mono(11f),
+                        style = mono(12f),
                     )
                 }
             }
@@ -313,7 +318,7 @@ private fun RecordingPulse() {
     Text(
         "recording".uppercase(),
         color = Accent,
-        style = inter(10f, lineHeight = 1f, tracking = 0.12f),
+        style = inter(11f, lineHeight = 1f, tracking = 0.12f),
         modifier = Modifier.alpha(alpha),
     )
 }
@@ -324,7 +329,7 @@ private fun PausedLabel(seconds: Int) {
     Text(
         (if (seconds == 0) "not started" else "paused").uppercase(),
         color = TextMeta,
-        style = inter(10f, lineHeight = 1f, tracking = 0.12f),
+        style = inter(11f, lineHeight = 1f, tracking = 0.12f),
     )
 }
 
@@ -355,73 +360,88 @@ private fun RowScope.SetChip(
         Text(
             if (metres && kg.isNotBlank()) "$reps m" else "$reps",
             color = if (banked) Accent else TextPrimary,
-            style = oswald(15f),
+            style = oswald(17f, FontWeight.W700),
         )
         Text(
             // Unloaded work carries no load, so the chip names what is being counted instead.
             if (kg.isNotBlank()) "$kg kg" else if (metres) "metres" else "reps",
             color = if (banked) Accent else TextPrimary,
-            style = inter(9.5f, lineHeight = 1f, tracking = 0.04f),
+            style = inter(11f, lineHeight = 1f, tracking = 0.04f),
         )
     }
 }
 
 @Composable
 private fun RestCard(seconds: Int, target: Int, onAdjust: (Int) -> Unit, onSkip: () -> Unit) {
-    // When the clock runs out the whole card lifts to the accent.
+    // While the clock runs the count is the volt thing on screen; when it runs
+    // out the whole card floods volt, since that is the moment to lift.
     val resting = seconds > 0
-    val edge = if (resting) BorderSoft else AccentLine
-    val ink = if (resting) TextPrimary else Accent
+    val ink = if (resting) Accent else OnAccent
 
     Panel(
-        background = if (resting) SurfaceBg else AccentWash,
-        borderColor = edge,
+        background = if (resting) SurfaceBg else Accent,
+        borderColor = if (resting) BorderSoft else Accent,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .border(2.dp, edge, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Timer,
-                    contentDescription = null,
-                    tint = ink,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                SectionLabel("Rest · ${formatMinutes(target)}", tracking = 0.12f)
-                Text(
-                    if (resting) formatMinutes(seconds) else "ready",
-                    color = ink,
-                    style = oswald(24f, lineHeight = 1.1f),
-                    modifier = Modifier.padding(top = 3.dp),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RestButton("−15", "Shorten rest by 15 seconds") { onAdjust(-1) }
-                RestButton("+15", "Lengthen rest by 15 seconds") { onAdjust(1) }
-                RestButton("Skip", "Skip rest", onSkip)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("Rest · ${formatMinutes(target)}", color = if (resting) TextFaint else OnAccent)
+            Spacer(Modifier.weight(1f))
+            Icon(
+                Icons.Outlined.Timer,
+                contentDescription = null,
+                tint = ink,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            if (resting) formatMinutes(seconds) else "READY",
+            color = ink,
+            style = display(84f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (resting) {
+            Meter(fraction = seconds / target.coerceAtLeast(1).toFloat())
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RestButton("−15", "Shorten rest by 15 seconds", resting, Modifier.weight(1f)) { onAdjust(-1) }
+            RestButton("Skip rest", "Skip rest", resting, Modifier.weight(1.4f), primary = true, onClick = onSkip)
+            RestButton("+15", "Lengthen rest by 15 seconds", resting, Modifier.weight(1f)) { onAdjust(1) }
         }
     }
 }
 
 @Composable
-private fun RestButton(label: String, description: String, onClick: () -> Unit) {
-    Text(
-        label.uppercase(),
-        color = TextSubtle,
-        style = inter(11f, FontWeight.W500, lineHeight = 1f, tracking = 0.06f),
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .border(1.dp, BorderAction, RoundedCornerShape(6.dp))
-            .clickable(onClickLabel = description, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-    )
+private fun RestButton(
+    label: String,
+    description: String,
+    resting: Boolean,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    // On the volt "ready" card everything inverts to black.
+    val fill = when {
+        primary && resting -> TextPrimary
+        primary -> OnAccent
+        else -> Color.Transparent
+    }
+    val ink = when {
+        primary && resting -> OnAccent
+        primary -> Accent
+        resting -> TextPrimary
+        else -> OnAccent
+    }
+    Box(
+        modifier
+            .height(48.dp)
+            .clip(shape)
+            .background(fill, shape)
+            .border(1.dp, if (primary) fill else if (resting) BorderAction else OnAccent, shape)
+            .clickable(onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = ink, style = inter(15f, FontWeight.W700, lineHeight = 1f))
+    }
 }
