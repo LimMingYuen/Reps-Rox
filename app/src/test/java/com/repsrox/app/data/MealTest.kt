@@ -49,6 +49,12 @@ class FuelSummaryTest {
     }
 
     @Test
+    fun `a target the athlete set replaces the base and still earns the bonus`() {
+        assertEquals(1_800, targetKcal(training = false, base = 1_800))
+        assertEquals(1_800 + TRAINING_KCAL, targetKcal(training = true, base = 1_800))
+    }
+
+    @Test
     fun `the calorie row reads what was banked against what the day is aiming at`() {
         val calories = summariseFuel(day, targetKcal(training = true)).macros.first()
         assertEquals("Calories", calories.label)

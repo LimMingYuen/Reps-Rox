@@ -10,6 +10,7 @@ import com.repsrox.app.data.Meal
 import com.repsrox.app.data.MealRepository
 import com.repsrox.app.data.MealSlot
 import com.repsrox.app.data.ParsedPlan
+import com.repsrox.app.data.ProfileRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -25,9 +26,14 @@ import java.util.UUID
 class FuelViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = MealRepository(application)
+    private val profile = ProfileRepository(application)
 
     /** Null until the first read off disk lands, so the screen doesn't flash its empty state. */
     val meals: StateFlow<List<Meal>?> = repository.meals
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** A rest day's calorie target. Null until it is read, so the default never flashes. */
+    val baseKcal: StateFlow<Int?> = profile.baseKcal
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Whether a meal week is repeating — a document of meals alone still needs stopping. */
@@ -53,6 +59,10 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
 
     fun goToDay(date: LocalDate) {
         day = date
+    }
+
+    fun setBaseKcal(kcal: Int) {
+        viewModelScope.launch { profile.setBaseKcal(kcal) }
     }
 
     /** Writes a meal, whether it is new or one already on the day being edited. */

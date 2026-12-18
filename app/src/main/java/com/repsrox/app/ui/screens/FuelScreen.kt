@@ -68,10 +68,12 @@ fun FuelScreen(
     val today = remember { LocalDate.now() }
     val day = fuelViewModel.day
     val all = fuelViewModel.meals.collectAsState().value
+    val baseKcal = fuelViewModel.baseKcal.collectAsState().value
     val plan = planViewModel.sessions.collectAsState().value.orEmpty()
 
     var adding by remember { mutableStateOf<MealSlot?>(null) }
     var editing by remember { mutableStateOf<Meal?>(null) }
+    var targeting by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -82,14 +84,21 @@ fun FuelScreen(
         // Still reading the log off disk — hold the screen blank for the one frame
         // it takes rather than flashing the empty state.
         val meals = all?.filter { it.date == day } ?: return@Column
+        val base = baseKcal ?: return@Column
 
         // A day that trains earns the bonus, whichever kind of session it is.
         val training = plan.any { it.date == day && it.kind != SessionKind.REST }
-        val summary = remember(meals, training) { summariseFuel(meals, targetKcal(training)) }
+        val summary = remember(meals, training, base) {
+            summariseFuel(meals, targetKcal(training, base))
+        }
 
         DateStepper(date = day, onChange = fuelViewModel::goToDay, today = today)
 
-        Column {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Change calorie target") { targeting = true },
+        ) {
             SectionLabel(if (day == today) "Target for today" else "Target for the day")
             Row(
                 Modifier.padding(top = 6.dp),
@@ -100,6 +109,14 @@ fun FuelScreen(
                     "${formatKcal(summary.targetKcal)} kcal",
                     color = TextPrimary,
                     style = oswald(30f, FontWeight.W700, lineHeight = 1.15f),
+                )
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = null,
+                    tint = TextMeta,
+                    modifier = Modifier
+                        .padding(bottom = 7.dp)
+                        .size(16.dp),
                 )
                 if (training) {
                     Text(
@@ -159,6 +176,17 @@ fun FuelScreen(
                 "The target moves with training load. Protein is the only macro with a hard floor.",
             color = TextFaint,
             style = inter(12f, lineHeight = 1.55f),
+        )
+    }
+
+    if (targeting && baseKcal != null) {
+        CalorieTargetDialog(
+            baseKcal = baseKcal,
+            onDismiss = { targeting = false },
+            onSave = { kcal ->
+                fuelViewModel.setBaseKcal(kcal)
+                targeting = false
+            },
         )
     }
 
