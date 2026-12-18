@@ -92,7 +92,11 @@ hand and read back in. Two sections are applied on import:
   A document whose dates run over two weeks (up to four) becomes a repeating
   cycle: the earliest week is week 1, and the plan alternates from there.
   Sets and reps can be separate columns or one `Sets × reps` column (`4 × 10`).
-- `## Meals` — a table of meals per date. A date the document carries replaces
+- `## Meals` — a table of meals per date, repeated every week from then on. Dates
+  over two weeks (up to four) become a cycle, as they do for sessions, counted
+  from the earliest week; the two sections keep their own cycles, so one week of
+  sessions can sit beside two of meals. A weekday missing from one week is
+  filled from the earliest week that has it. A date the document carries replaces
   whatever that day held; dates it leaves out are untouched, and a meal day does
   not need a session on it. Check-ins are never exported and survive a re-import,
   because the document plans what you will eat rather than recording what you ate.

@@ -1,6 +1,7 @@
 package com.repsrox.app.data
 
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -196,19 +197,35 @@ fun rollingMealDay(id: String): LocalDate? {
 }
 
 /**
- * A document's meal days as a week worth repeating. The meals keep a date only to
- * say which day of the week they fall on. A document longer than a week names the
- * same weekday twice; the earlier day wins, as it does for sessions.
+ * A document's meal days as a week worth repeating, or a cycle of up to
+ * [MAX_CYCLE_WEEKS] of them. The meals keep the dates they were written against,
+ * which say both which weekday and which week of the cycle they belong to — see
+ * [printMealDay]. Weeks past the longest cycle are left out, as they are for sessions.
  */
-fun mealWeek(days: Map<LocalDate, List<Meal>>): List<Meal> =
-    days.toSortedMap().entries
-        .distinctBy { it.key.dayOfWeek }
+fun mealWeek(days: Map<LocalDate, List<Meal>>): List<Meal> {
+    val end = days.keys.minOrNull()?.weekStart()?.plusWeeks(MAX_CYCLE_WEEKS.toLong()) ?: return emptyList()
+    return days.toSortedMap().entries
+        .filter { it.key.isBefore(end) }
         .flatMap { (date, meals) -> meals.map { it.copy(date = date, logged = false) } }
+}
 
-/** What [rolling] puts on [date]: that weekday's meals, none of them eaten yet. */
-fun printMealDay(rolling: List<Meal>, date: LocalDate): List<Meal> =
-    rolling.filter { it.date.dayOfWeek == date.dayOfWeek }
+/**
+ * What [rolling] puts on [date]: that weekday's meals from the week of the cycle
+ * [date] falls in, none of them eaten yet. The cycle counts from the week of the
+ * earliest meal. A weekday its own week leaves out takes the earliest week that has
+ * one, so a single week of days written across a Monday still fills every week.
+ */
+fun printMealDay(rolling: List<Meal>, date: LocalDate): List<Meal> {
+    val sameWeekday = rolling.filter { it.date.dayOfWeek == date.dayOfWeek }
+    if (sameWeekday.isEmpty()) return emptyList()
+    val anchor = rolling.minOf { it.date }.weekStart()
+    val cycle = ChronoUnit.WEEKS.between(anchor, rolling.maxOf { it.date }.weekStart()) + 1
+    val week = Math.floorMod(ChronoUnit.WEEKS.between(anchor, date.weekStart()), cycle)
+    val named = anchor.plusWeeks(week).plusDays(date.dayOfWeek.value - 1L)
+    val source = if (sameWeekday.any { it.date == named }) named else sameWeekday.minOf { it.date }
+    return sameWeekday.filter { it.date == source }
         .mapIndexed { index, meal -> meal.copy(id = rollingMealId(date, index), date = date, logged = false) }
+}
 
 /**
  * The meals as the app reads them: what is stored, plus [rolling] printed onto

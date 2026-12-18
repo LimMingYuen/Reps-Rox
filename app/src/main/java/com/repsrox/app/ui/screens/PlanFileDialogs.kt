@@ -139,8 +139,8 @@ fun ImportPlanDialog(onDismiss: () -> Unit, onApply: (ParsedPlan) -> Unit) {
             Text(
                 "Paste an edited plan document, or open one as a file. Its sessions " +
                     "become the plan every week from this one on follows, until you " +
-                    "import another — you do not plan a week at a time. Meals land on " +
-                    "the dates they name; days left out are untouched.",
+                    "import another — you do not plan a week at a time. Meals " +
+                    "repeat the same way. Two to four weeks of either take turns.",
                 color = TextFaint,
                 style = inter(12f, lineHeight = 1.5f),
                 modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),

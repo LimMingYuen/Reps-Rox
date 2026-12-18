@@ -281,4 +281,50 @@ class RollingMealsTest {
         assertNull(days[today.minusDays(1)])
         assertEquals(lastWeek.getValue(LocalDate.of(2026, 9, 7)), days[LocalDate.of(2026, 9, 7)])
     }
+
+    /** Week A from Monday 7th, week B from Monday 14th. */
+    private val monday = LocalDate.of(2026, 9, 7)
+    private fun weeks(count: Int) = (0L until count * 7L).associate { offset ->
+        val date = monday.plusDays(offset)
+        date to listOf(meal("$date#0", "Week ${'A' + (offset / 7).toInt()}", date = date))
+    }
+
+    @Test
+    fun `two weeks of meals take turns, well past the dates they name`() {
+        val cycle = mealWeek(weeks(2))
+        val names = (0L until 8L).map { printMealDay(cycle, monday.plusWeeks(it)).single().name }
+        assertEquals(List(4) { listOf("Week A", "Week B") }.flatten(), names)
+        // The turn changes on a Monday, not partway through a week.
+        assertEquals("Week A", printMealDay(cycle, monday.plusWeeks(2).plusDays(6)).single().name)
+        assertEquals("Week B", printMealDay(cycle, monday.plusWeeks(3)).single().name)
+        // Imported ahead of its first week, the cycle runs backwards from it.
+        assertEquals("Week B", printMealDay(cycle, monday.minusDays(1)).single().name)
+    }
+
+    @Test
+    fun `a weekday one week leaves out is filled from the other`() {
+        val cycle = mealWeek(weeks(2) - monday.plusWeeks(1))
+        assertEquals("Week A", printMealDay(cycle, monday.plusWeeks(3)).single().name)
+        assertEquals("Week B", printMealDay(cycle, monday.plusWeeks(3).plusDays(1)).single().name)
+    }
+
+    @Test
+    fun `one week written across a Monday still fills every day`() {
+        val days = weeks(2).filterKeys { it >= monday.plusDays(3) && it < monday.plusDays(10) }
+        val cycle = mealWeek(days)
+        (0L until 28L).forEach { assertEquals(1, printMealDay(cycle, monday.plusDays(it)).size) }
+    }
+
+    @Test
+    fun `weeks past the longest cycle are left out`() {
+        val cycle = mealWeek(weeks(MAX_CYCLE_WEEKS + 1))
+        assertEquals("Week A", printMealDay(cycle, monday.plusWeeks(MAX_CYCLE_WEEKS.toLong())).single().name)
+    }
+
+    @Test
+    fun `a written-down day ahead takes its own week's meals from a new cycle`() {
+        val weekFour = monday.plusWeeks(3)
+        val days = importMealDays(weeks(2), listOf(meal("old", "Old", date = weekFour)), emptySet(), today)
+        assertEquals("Week B", days.getValue(weekFour).single().name)
+    }
 }
