@@ -199,8 +199,9 @@ fun MealDialog(
     }
 }
 
+/** A labelled whole-number field, shared with the targets dialog. */
 @Composable
-private fun Figure(
+internal fun Figure(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,

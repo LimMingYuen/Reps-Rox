@@ -15,6 +15,8 @@ private val Context.profileStore: DataStore<Preferences> by preferencesDataStore
 private val NAME_KEY = stringPreferencesKey("name")
 private val REST_KEY = intPreferencesKey("rest_seconds")
 private val KCAL_KEY = intPreferencesKey("base_target_kcal")
+private val PROTEIN_KEY = intPreferencesKey("target_protein_g")
+private val CARBS_KEY = intPreferencesKey("target_carbs_g")
 
 /** How long the rest clock runs after a set, until the athlete says otherwise. */
 const val DEFAULT_REST_SECONDS = 105
@@ -45,13 +47,21 @@ class ProfileRepository(context: Context) {
         store.edit { prefs -> prefs[REST_KEY] = seconds.coerceIn(REST_RANGE_SECONDS) }
     }
 
-    /** What a rest day aims at, before a training day's bonus goes on top. */
-    val baseKcal: Flow<Int> = store.data.map { prefs ->
-        (prefs[KCAL_KEY] ?: BASE_TARGET_KCAL).coerceIn(TARGET_KCAL_RANGE)
+    /** What a day's eating aims at, as last set on the fuel screen. */
+    val fuelTargets: Flow<FuelTargets> = store.data.map { prefs ->
+        FuelTargets(
+            baseKcal = (prefs[KCAL_KEY] ?: BASE_TARGET_KCAL).coerceIn(TARGET_KCAL_RANGE),
+            proteinG = (prefs[PROTEIN_KEY] ?: TARGET_PROTEIN_G).coerceIn(TARGET_MACRO_RANGE_G),
+            carbsG = (prefs[CARBS_KEY] ?: TARGET_CARBS_G).coerceIn(TARGET_MACRO_RANGE_G),
+        )
     }
 
-    suspend fun setBaseKcal(kcal: Int) {
-        store.edit { prefs -> prefs[KCAL_KEY] = kcal.coerceIn(TARGET_KCAL_RANGE) }
+    suspend fun setFuelTargets(targets: FuelTargets) {
+        store.edit { prefs ->
+            prefs[KCAL_KEY] = targets.baseKcal.coerceIn(TARGET_KCAL_RANGE)
+            prefs[PROTEIN_KEY] = targets.proteinG.coerceIn(TARGET_MACRO_RANGE_G)
+            prefs[CARBS_KEY] = targets.carbsG.coerceIn(TARGET_MACRO_RANGE_G)
+        }
     }
 
     /** Sets the name, or clears it when what was typed is only whitespace. */

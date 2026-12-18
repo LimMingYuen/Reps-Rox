@@ -80,8 +80,8 @@ const val MEAL_NAME_MAX_CHARS = 40
 const val MEAL_DETAIL_MAX_CHARS = 110
 
 /**
- * The day's targets. [BASE_TARGET_KCAL] is only where an install starts: the
- * athlete sets their own on the fuel screen. Calories are the only one training moves — the design's
+ * The day's targets. These are only where an install starts: the athlete sets
+ * their own on the fuel screen, kept as [FuelTargets]. Calories are the only one training moves — the design's
  * 2,540 is a training day's figure, which is the base plus the bonus.
  */
 const val BASE_TARGET_KCAL = 2_220
@@ -89,6 +89,16 @@ val TARGET_KCAL_RANGE = 1_000..6_000
 const val TRAINING_KCAL = 320
 const val TARGET_PROTEIN_G = 165
 const val TARGET_CARBS_G = 290
+
+/** Wider than a meal's own range: a whole day's carbs can run well past 500 g. */
+val TARGET_MACRO_RANGE_G = 10..1_000
+
+/** What the athlete is aiming at. [baseKcal] is a rest day's, before any bonus. */
+data class FuelTargets(
+    val baseKcal: Int = BASE_TARGET_KCAL,
+    val proteinG: Int = TARGET_PROTEIN_G,
+    val carbsG: Int = TARGET_CARBS_G,
+)
 
 /** What a day is aiming at: the [base], plus the bonus a day that trains earns. */
 fun targetKcal(training: Boolean, base: Int = BASE_TARGET_KCAL): Int =
@@ -104,6 +114,8 @@ data class Macro(val label: String, val value: String, val percent: Int, val acc
  */
 data class FuelSummary(
     val targetKcal: Int,
+    val targetProteinG: Int,
+    val targetCarbsG: Int,
     val loggedKcal: Int,
     val loggedProteinG: Int,
     val loggedCarbsG: Int,
@@ -113,8 +125,8 @@ data class FuelSummary(
 ) {
     val macros: List<Macro> get() = listOf(
         macro("Calories", loggedKcal, targetKcal, "", accented = false),
-        macro("Protein", loggedProteinG, TARGET_PROTEIN_G, " g", accented = true),
-        macro("Carbs", loggedCarbsG, TARGET_CARBS_G, " g", accented = false),
+        macro("Protein", loggedProteinG, targetProteinG, " g", accented = true),
+        macro("Carbs", loggedCarbsG, targetCarbsG, " g", accented = false),
     )
 
     /** "2 of 4 checked in · 1,400 kcal still planned", or what's left of that. */
@@ -129,10 +141,16 @@ data class FuelSummary(
 }
 
 /** Reduces a single day's meals to the figures the fuel screen shows. */
-fun summariseFuel(meals: List<Meal>, targetKcal: Int = targetKcal(training = false)): FuelSummary {
+fun summariseFuel(
+    meals: List<Meal>,
+    training: Boolean = false,
+    targets: FuelTargets = FuelTargets(),
+): FuelSummary {
     val logged = meals.filter { it.logged }
     return FuelSummary(
-        targetKcal = targetKcal,
+        targetKcal = targetKcal(training, targets.baseKcal),
+        targetProteinG = targets.proteinG,
+        targetCarbsG = targets.carbsG,
         loggedKcal = logged.sumOf { it.kcal },
         loggedProteinG = logged.sumOf { it.proteinG },
         loggedCarbsG = logged.sumOf { it.carbsG },
