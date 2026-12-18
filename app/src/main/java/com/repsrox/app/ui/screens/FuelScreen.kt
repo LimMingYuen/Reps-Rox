@@ -34,7 +34,6 @@ import com.repsrox.app.data.SessionKind
 import com.repsrox.app.data.TRAINING_KCAL
 import com.repsrox.app.data.formatKcal
 import com.repsrox.app.data.summariseFuel
-import com.repsrox.app.data.targetKcal
 import com.repsrox.app.ui.FuelViewModel
 import com.repsrox.app.ui.PlanViewModel
 import com.repsrox.app.ui.components.DateStepper
@@ -68,7 +67,7 @@ fun FuelScreen(
     val today = remember { LocalDate.now() }
     val day = fuelViewModel.day
     val all = fuelViewModel.meals.collectAsState().value
-    val baseKcal = fuelViewModel.baseKcal.collectAsState().value
+    val savedTargets = fuelViewModel.targets.collectAsState().value
     val plan = planViewModel.sessions.collectAsState().value.orEmpty()
 
     var adding by remember { mutableStateOf<MealSlot?>(null) }
@@ -84,12 +83,12 @@ fun FuelScreen(
         // Still reading the log off disk — hold the screen blank for the one frame
         // it takes rather than flashing the empty state.
         val meals = all?.filter { it.date == day } ?: return@Column
-        val base = baseKcal ?: return@Column
+        val targets = savedTargets ?: return@Column
 
         // A day that trains earns the bonus, whichever kind of session it is.
         val training = plan.any { it.date == day && it.kind != SessionKind.REST }
-        val summary = remember(meals, training, base) {
-            summariseFuel(meals, targetKcal(training, base))
+        val summary = remember(meals, training, targets) {
+            summariseFuel(meals, training, targets)
         }
 
         DateStepper(date = day, onChange = fuelViewModel::goToDay, today = today)
@@ -97,7 +96,7 @@ fun FuelScreen(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "Change calorie target") { targeting = true },
+                .clickable(onClickLabel = "Change daily targets") { targeting = true },
         ) {
             SectionLabel(if (day == today) "Target for today" else "Target for the day")
             Row(
@@ -135,7 +134,7 @@ fun FuelScreen(
             )
         }
 
-        Panel(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Panel(verticalArrangement = Arrangement.spacedBy(13.dp), onClick = { targeting = true }) {
             summary.macros.forEach { macro ->
                 Column {
                     Row(
@@ -179,12 +178,12 @@ fun FuelScreen(
         )
     }
 
-    if (targeting && baseKcal != null) {
-        CalorieTargetDialog(
-            baseKcal = baseKcal,
+    if (targeting && savedTargets != null) {
+        FuelTargetsDialog(
+            initial = savedTargets,
             onDismiss = { targeting = false },
-            onSave = { kcal ->
-                fuelViewModel.setBaseKcal(kcal)
+            onSave = { edited ->
+                fuelViewModel.setTargets(edited)
                 targeting = false
             },
         )

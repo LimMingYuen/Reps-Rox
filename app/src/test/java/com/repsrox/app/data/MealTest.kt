@@ -55,8 +55,18 @@ class FuelSummaryTest {
     }
 
     @Test
+    fun `every row reads against the targets the athlete set, and only calories earn the bonus`() {
+        val summary = summariseFuel(day, training = true, targets = FuelTargets(1_800, 208, 348))
+        assertEquals(
+            listOf("1,400 / 2,120", "104 / 208 g", "174 / 348 g"),
+            summary.macros.map { it.value },
+        )
+        assertEquals(listOf(66, 50, 50), summary.macros.map { it.percent })
+    }
+
+    @Test
     fun `the calorie row reads what was banked against what the day is aiming at`() {
-        val calories = summariseFuel(day, targetKcal(training = true)).macros.first()
+        val calories = summariseFuel(day, training = true).macros.first()
         assertEquals("Calories", calories.label)
         assertEquals("1,400 / 2,540", calories.value)
         assertEquals(55, calories.percent)

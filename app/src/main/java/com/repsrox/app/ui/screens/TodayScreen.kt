@@ -40,7 +40,6 @@ import com.repsrox.app.data.formatTonnes
 import com.repsrox.app.data.formatVolume
 import com.repsrox.app.data.summarise
 import com.repsrox.app.data.summariseFuel
-import com.repsrox.app.data.targetKcal
 import com.repsrox.app.data.totalSets
 import com.repsrox.app.data.volumeKg
 import com.repsrox.app.data.weekDates
@@ -171,12 +170,12 @@ fun TodayScreen(
             onSeeWeek = { viewModel.go(Screen.Plan) },
         )
 
-        val baseKcal = fuelViewModel.baseKcal.collectAsState().value
+        val targets = fuelViewModel.targets.collectAsState().value
         val fuel = fuelViewModel.meals.collectAsState().value
             ?.filter { it.date == today }
             ?.let { meals ->
-                remember(meals, todaySession, baseKcal) {
-                    baseKcal?.let { summariseFuel(meals, targetKcal(todaySession != null, it)) }
+                remember(meals, todaySession, targets) {
+                    targets?.let { summariseFuel(meals, todaySession != null, it) }
                 }
             }
         FuelStrip(summary = fuel, onClick = { viewModel.go(Screen.Fuel) })

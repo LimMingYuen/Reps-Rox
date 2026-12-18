@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.repsrox.app.data.FuelTargets
 import com.repsrox.app.data.Meal
 import com.repsrox.app.data.MealRepository
 import com.repsrox.app.data.MealSlot
@@ -32,8 +33,8 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
     val meals: StateFlow<List<Meal>?> = repository.meals
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** A rest day's calorie target. Null until it is read, so the default never flashes. */
-    val baseKcal: StateFlow<Int?> = profile.baseKcal
+    /** What a day aims at. Null until it is read, so the defaults never flash. */
+    val targets: StateFlow<FuelTargets?> = profile.fuelTargets
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Whether a meal week is repeating — a document of meals alone still needs stopping. */
@@ -61,8 +62,8 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
         day = date
     }
 
-    fun setBaseKcal(kcal: Int) {
-        viewModelScope.launch { profile.setBaseKcal(kcal) }
+    fun setTargets(targets: FuelTargets) {
+        viewModelScope.launch { profile.setFuelTargets(targets) }
     }
 
     /** Writes a meal, whether it is new or one already on the day being edited. */
