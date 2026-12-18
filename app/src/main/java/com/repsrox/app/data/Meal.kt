@@ -4,6 +4,29 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** The four parts every day of eating is split into, in the order they come round. */
+enum class MealSlot(val label: String) {
+    BREAKFAST("Breakfast"),
+    LUNCH("Lunch"),
+    DINNER("Dinner"),
+    SNACK("Snack"),
+}
+
+/**
+ * The slot a meal's name puts it in. Whatever is none of the three main meals is
+ * a snack — as is a "pre-lunch snack", which names a meal only to say when.
+ */
+fun mealSlotOf(name: String): MealSlot {
+    val text = name.lowercase()
+    return when {
+        "snack" in text -> MealSlot.SNACK
+        "breakfast" in text || "brunch" in text -> MealSlot.BREAKFAST
+        "lunch" in text -> MealSlot.LUNCH
+        "dinner" in text || "supper" in text -> MealSlot.DINNER
+        else -> MealSlot.SNACK
+    }
+}
+
 /**
  * One thing eaten, or planned to be. A meal hangs off a date rather than off a
  * session, so the fuel screen reads a day at a time and the plan document can
@@ -12,6 +35,7 @@ import kotlin.math.roundToInt
 data class Meal(
     val id: String,
     val date: LocalDate,
+    /** The slot's label for a meal added here; an imported one can carry a name of its own. */
     val name: String,
     /** What is actually on the plate — "Oats, whey, banana". */
     val detail: String = "",
@@ -21,8 +45,21 @@ data class Meal(
     /** Whether it has been eaten. Planning a meal never checks it off. */
     val logged: Boolean = false,
 ) {
-    /** The second line of a meal row: what's in it, or what it is worth. */
-    fun meta(): String = detail.ifBlank { macroLine().ifBlank { "Not logged" } }
+    val slot: MealSlot get() = mealSlotOf(name)
+
+    /** The name, when it says something the slot's heading does not already. */
+    private val ownName: String? get() = name.takeUnless { it.equals(slot.label, ignoreCase = true) }
+
+    /** The first line of a meal row: the food itself, since the heading above says which meal. */
+    fun title(): String = ownName ?: detail.ifBlank { name }
+
+    /** The second line: what a named meal holds, and its macros. Blank when there is neither. */
+    fun meta(): String = listOfNotNull(detail.takeIf { ownName != null }, macroLine())
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+
+    /** The food as one line to edit, so a meal with a name of its own keeps it. */
+    fun food(): String = listOfNotNull(ownName, detail).filter { it.isNotBlank() }.joinToString(" · ")
 
     /** "40 g protein · 70 g carbs", dropping whichever figure was left at zero. */
     fun macroLine(): String = listOfNotNull(
@@ -38,7 +75,9 @@ data class Meal(
 val KCAL_RANGE = 0..5_000
 val MACRO_RANGE_G = 0..500
 const val MEAL_NAME_MAX_CHARS = 40
-const val MEAL_DETAIL_MAX_CHARS = 60
+
+/** Room for a full name folded in ahead of the food — see [Meal.food]. */
+const val MEAL_DETAIL_MAX_CHARS = 110
 
 /**
  * The day's targets. Calories are the only one training moves — the design's
@@ -246,17 +285,23 @@ fun importMealDays(
  *
  * Check-ins survive a re-import: a meal coming back under a name already
  * checked off that day comes back checked off, since a document describes what
- * you plan to eat and says nothing about what you have eaten.
+ * you plan to eat and says nothing about what you have eaten. Where the day holds
+ * several under one name — two snacks — the food has to match as well, so eating
+ * one never checks off the other.
  */
 fun applyMealDays(current: List<Meal>, days: Map<LocalDate, List<Meal>>): List<Meal> {
     if (days.isEmpty()) return current
-    val loggedNames = current.filter { it.logged }
-        .groupBy({ it.date }, { it.name.lowercase() })
-        .mapValues { (_, names) -> names.toSet() }
+    val before = current.groupBy { it.date }
 
     val replaced = days.entries.flatMap { (date, meals) ->
-        val alreadyLogged = loggedNames[date].orEmpty()
-        meals.map { it.copy(date = date, logged = it.name.lowercase() in alreadyLogged) }
+        meals.map { meal ->
+            val held = before[date].orEmpty().filter { it.name.equals(meal.name, ignoreCase = true) }
+            val alone = held.size <= 1 && meals.count { it.name.equals(meal.name, ignoreCase = true) } == 1
+            meal.copy(
+                date = date,
+                logged = held.any { it.logged && (alone || it.detail.equals(meal.detail, ignoreCase = true)) },
+            )
+        }
     }
     return (current.filterNot { it.date in days.keys } + replaced).sortedBy { it.date }
 }

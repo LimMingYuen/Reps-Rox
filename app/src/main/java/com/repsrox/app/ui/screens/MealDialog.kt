@@ -23,10 +23,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.repsrox.app.data.KCAL_RANGE
 import com.repsrox.app.data.MACRO_RANGE_G
 import com.repsrox.app.data.MEAL_DETAIL_MAX_CHARS
-import com.repsrox.app.data.MEAL_NAME_MAX_CHARS
 import com.repsrox.app.data.Meal
+import com.repsrox.app.data.MealSlot
 import com.repsrox.app.data.sanitise
 import com.repsrox.app.ui.components.AccentAction
+import com.repsrox.app.ui.components.ChoiceChip
 import com.repsrox.app.ui.components.NumberField
 import com.repsrox.app.ui.components.Panel
 import com.repsrox.app.ui.components.PlainTextField
@@ -42,22 +43,24 @@ import com.repsrox.app.ui.theme.oswald
 import java.time.LocalDate
 
 /**
- * A meal and what it is worth. Figures are optional throughout — a meal you have
- * named but not costed is a real line on a day still being planned — so only the
- * name is held to. [initial] opens the dialog pre-filled to edit a meal already
+ * What was eaten and what it is worth. Opened from a slot's own add, [slot] is
+ * already answered and isn't asked again; only an edit offers to change it. The
+ * figures are optional, though a new meal needs food or a figure to say
+ * anything. [initial] opens the dialog pre-filled to edit a meal already
  * on the day; [onDelete] is offered only alongside one. Editing never disturbs
  * the check-in: whether you ate it is not something this dialog decides.
  */
 @Composable
 fun MealDialog(
     date: LocalDate,
+    slot: MealSlot,
     initial: Meal? = null,
     onDismiss: () -> Unit,
     onSave: (Meal) -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var detail by remember { mutableStateOf(initial?.detail.orEmpty()) }
+    var picked by remember { mutableStateOf(slot) }
+    var food by remember { mutableStateOf(initial?.food().orEmpty()) }
     var kcal by remember { mutableStateOf(initial?.kcal?.takeIf { it > 0 }?.toString().orEmpty()) }
     var protein by remember { mutableStateOf(initial?.proteinG?.takeIf { it > 0 }?.toString().orEmpty()) }
     var carbs by remember { mutableStateOf(initial?.carbsG?.takeIf { it > 0 }?.toString().orEmpty()) }
@@ -67,8 +70,10 @@ fun MealDialog(
     val proteinValue = protein.figure()
     val carbsValue = carbs.figure()
 
-    val cleanName = sanitise(name)
-    val canSave = cleanName.isNotEmpty() &&
+    val cleanFood = sanitise(food)
+    val saysSomething = initial != null || cleanFood.isNotEmpty() ||
+        listOf(kcalValue, proteinValue, carbsValue).any { it != null && it > 0 }
+    val canSave = saysSomething &&
         kcalValue != null && kcalValue in KCAL_RANGE &&
         proteinValue != null && proteinValue in MACRO_RANGE_G &&
         carbsValue != null && carbsValue in MACRO_RANGE_G
@@ -86,24 +91,38 @@ fun MealDialog(
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(16.dp),
         ) {
-            SectionLabel(if (initial == null) "Add meal" else "Edit meal")
+            SectionLabel(if (initial == null) "Add ${picked.label}" else "Edit ${picked.label}")
+
+            // Adding, the section tapped already says which meal. Only an edit can
+            // move one, two to a row so "Breakfast" fits a narrow phone.
+            if (initial != null) {
+                Column(
+                    Modifier.padding(top = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    MealSlot.entries.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            pair.forEach { option ->
+                                ChoiceChip(
+                                    label = option.label,
+                                    selected = option == picked,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { picked = option },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             PlainTextField(
-                value = name,
-                onValueChange = { name = it },
-                placeholder = "Breakfast",
-                maxChars = MEAL_NAME_MAX_CHARS,
-                modifier = Modifier
-                    .padding(top = 14.dp)
-                    .focusRequester(focus),
-            )
-            PlainTextField(
-                value = detail,
-                onValueChange = { detail = it },
-                placeholder = "Oats, whey, banana",
+                value = food,
+                onValueChange = { food = it },
+                placeholder = picked.example(),
                 maxChars = MEAL_DETAIL_MAX_CHARS,
-                textStyle = inter(14.5f, lineHeight = 1.3f),
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .focusRequester(focus),
             )
 
             Row(
@@ -146,18 +165,17 @@ fun MealDialog(
                     borderColor = if (canSave) Accent else BorderAction,
                     onClick = {
                         if (canSave) {
-                            val cleanDetail = sanitise(detail)
                             onSave(
                                 initial?.copy(
-                                    name = cleanName,
-                                    detail = cleanDetail,
+                                    name = picked.label,
+                                    detail = cleanFood,
                                     kcal = kcalValue!!,
                                     proteinG = proteinValue!!,
                                     carbsG = carbsValue!!,
                                 ) ?: newMeal(
                                     date = date,
-                                    name = cleanName,
-                                    detail = cleanDetail,
+                                    slot = picked,
+                                    detail = cleanFood,
                                     kcal = kcalValue!!,
                                     proteinG = proteinValue!!,
                                     carbsG = carbsValue!!,
@@ -205,6 +223,13 @@ private fun Figure(
 @Composable
 private fun MealHint(text: String) {
     Text(text, color = TextMeta, style = inter(12f), modifier = Modifier.padding(top = 5.dp))
+}
+
+private fun MealSlot.example(): String = when (this) {
+    MealSlot.BREAKFAST -> "Oats, whey, banana"
+    MealSlot.LUNCH -> "Rice, chicken, greens"
+    MealSlot.DINNER -> "Salmon, potatoes, salad"
+    MealSlot.SNACK -> "Yoghurt, berries"
 }
 
 /** A blank figure is zero; anything else has to read as a whole one. */

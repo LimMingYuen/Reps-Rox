@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.repsrox.app.data.Meal
 import com.repsrox.app.data.MealRepository
+import com.repsrox.app.data.MealSlot
 import com.repsrox.app.data.ParsedPlan
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +85,7 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
 /** A meal the dialog has just built, given the id it will be stored under. */
 fun newMeal(
     date: LocalDate,
-    name: String,
+    slot: MealSlot,
     detail: String,
     kcal: Int,
     proteinG: Int,
@@ -92,7 +93,7 @@ fun newMeal(
 ): Meal = Meal(
     id = UUID.randomUUID().toString(),
     date = date,
-    name = name,
+    name = slot.label,
     detail = detail,
     kcal = kcal,
     proteinG = proteinG,
