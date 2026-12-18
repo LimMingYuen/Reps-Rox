@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.repsrox.app.data.Meal
+import com.repsrox.app.data.MealSlot
 import com.repsrox.app.data.SessionKind
 import com.repsrox.app.data.TRAINING_KCAL
 import com.repsrox.app.data.formatKcal
@@ -36,7 +37,6 @@ import com.repsrox.app.data.summariseFuel
 import com.repsrox.app.data.targetKcal
 import com.repsrox.app.ui.FuelViewModel
 import com.repsrox.app.ui.PlanViewModel
-import com.repsrox.app.ui.components.AccentAction
 import com.repsrox.app.ui.components.DateStepper
 import com.repsrox.app.ui.components.Meter
 import com.repsrox.app.ui.components.Panel
@@ -49,7 +49,6 @@ import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
-import com.repsrox.app.ui.theme.TextSubtle
 import com.repsrox.app.ui.theme.TrackSoft
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
@@ -58,8 +57,8 @@ import java.time.LocalDate
 
 /**
  * A day's eating: what it is aiming at, what has been banked against that, and
- * the meals themselves — which are yours to add, edit and remove. Only meals
- * checked in count towards the macros; the rest are still the plan.
+ * the meals themselves under breakfast, lunch, dinner and snack. The four are
+ * always there, so adding is a tap on the one you are eating. Only meals checked in count towards the macros; the rest are still the plan.
  */
 @Composable
 fun FuelScreen(
@@ -71,7 +70,7 @@ fun FuelScreen(
     val all = fuelViewModel.meals.collectAsState().value
     val plan = planViewModel.sessions.collectAsState().value.orEmpty()
 
-    var adding by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf<MealSlot?>(null) }
     var editing by remember { mutableStateOf<Meal?>(null) }
 
     Column(
@@ -144,48 +143,33 @@ fun FuelScreen(
             }
         }
 
-        Column {
-            SectionLabel("Check-ins", modifier = Modifier.padding(bottom = 6.dp))
-            if (meals.isEmpty()) {
-                Text(
-                    "Nothing planned for this day. Add a meal and it lands here.",
-                    color = TextSubtle,
-                    style = inter(12.5f, lineHeight = 1.5f),
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            meals.forEach { meal ->
-                MealRow(
-                    meal = meal,
-                    onToggle = { fuelViewModel.toggleLogged(meal) },
-                    onEdit = { editing = meal },
-                    onDelete = { fuelViewModel.delete(meal.id) },
-                )
-            }
+        MealSlot.entries.forEach { slot ->
+            MealSlotSection(
+                slot = slot,
+                meals = meals.filter { it.slot == slot },
+                onAdd = { adding = slot },
+                onToggle = fuelViewModel::toggleLogged,
+                onEdit = { editing = it },
+                onDelete = { fuelViewModel.delete(it.id) },
+            )
         }
 
-        AccentAction(
-            "Add meal",
-            icon = Icons.Filled.Add,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { adding = true },
-        )
-
         Text(
-            "No food search here — you write the day's meals yourself, and the target " +
-                "moves with training load. Protein is the only macro with a hard floor.",
+            "Tap + to add food, then tap the food once you've eaten it to count it. " +
+                "The target moves with training load. Protein is the only macro with a hard floor.",
             color = TextFaint,
             style = inter(12f, lineHeight = 1.55f),
         )
     }
 
-    if (adding) {
+    adding?.let { slot ->
         MealDialog(
             date = day,
-            onDismiss = { adding = false },
+            slot = slot,
+            onDismiss = { adding = null },
             onSave = { meal ->
                 fuelViewModel.save(meal)
-                adding = false
+                adding = null
             },
         )
     }
@@ -193,6 +177,7 @@ fun FuelScreen(
     editing?.let { meal ->
         MealDialog(
             date = day,
+            slot = meal.slot,
             initial = meal,
             onDismiss = { editing = null },
             onSave = { edited ->
@@ -204,6 +189,51 @@ fun FuelScreen(
                 editing = null
             },
         )
+    }
+}
+
+/** One of the day's four meals: its heading, its own add, and whatever it holds. */
+@Composable
+private fun MealSlotSection(
+    slot: MealSlot,
+    meals: List<Meal>,
+    onAdd: () -> Unit,
+    onToggle: (Meal) -> Unit,
+    onEdit: (Meal) -> Unit,
+    onDelete: (Meal) -> Unit,
+) {
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Add ${slot.label.lowercase()}", onClick = onAdd)
+                .padding(horizontal = 2.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            Text(
+                slot.label,
+                color = TextPrimary,
+                style = inter(15f, FontWeight.W600, lineHeight = 1.3f),
+                modifier = Modifier.weight(1f),
+            )
+            val kcal = meals.sumOf { it.kcal }
+            if (kcal > 0) Text("${formatKcal(kcal)} kcal", color = TextMeta, style = mono(12f))
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = null,
+                tint = Accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        meals.forEach { meal ->
+            MealRow(
+                meal = meal,
+                onToggle = { onToggle(meal) },
+                onEdit = { onEdit(meal) },
+                onDelete = { onDelete(meal) },
+            )
+        }
     }
 }
 
@@ -228,16 +258,17 @@ private fun MealRow(
         )
         Column(Modifier.weight(1f)) {
             Text(
-                meal.name,
+                meal.title(),
                 // Once it's banked the row recedes.
                 color = if (meal.logged) TextMuted else TextPrimary,
                 style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
             )
-            Text(meal.meta(), color = TextMeta, style = inter(12f))
+            val meta = meal.meta()
+            if (meta.isNotEmpty()) Text(meta, color = TextMeta, style = inter(12f))
         }
         Text(meal.kcalLabel(), color = TextSecondary, style = mono(13f, FontWeight.W500))
-        RowAction(Icons.Filled.Edit, "Edit ${meal.name}", onEdit)
-        RowAction(Icons.Outlined.Close, "Remove ${meal.name}", onDelete)
+        RowAction(Icons.Filled.Edit, "Edit ${meal.title()}", onEdit)
+        RowAction(Icons.Outlined.Close, "Remove ${meal.title()}", onDelete)
     }
 }
 

@@ -100,8 +100,44 @@ class MealDayTest {
     }
 
     @Test
+    fun `two snacks keep their own check-ins through a re-import`() {
+        val shake = meal("1", "Snack").copy(detail = "Shake")
+        val fruit = meal("2", "Snack", logged = true).copy(detail = "Fruit")
+        val applied = applyMealDays(listOf(shake, fruit), mapOf(DAY to listOf(shake, fruit.copy(logged = false))))
+        assertEquals(listOf("Fruit"), applied.filter { it.logged }.map { it.detail })
+    }
+
+    @Test
     fun `importing nothing changes nothing`() {
         assertEquals(current, applyMealDays(current, emptyMap()))
+    }
+}
+
+class MealSlotTest {
+
+    @Test
+    fun `a name lands in its slot, and anything else is a snack`() {
+        assertEquals(MealSlot.BREAKFAST, mealSlotOf("breakfast"))
+        assertEquals(MealSlot.LUNCH, mealSlotOf("Late lunch"))
+        assertEquals(MealSlot.DINNER, mealSlotOf("Supper"))
+        assertEquals(MealSlot.SNACK, mealSlotOf("Pre-lunch snack"))
+        assertEquals(MealSlot.SNACK, mealSlotOf("Post-session"))
+        MealSlot.entries.forEach { assertEquals(it, mealSlotOf(it.label)) }
+    }
+
+    @Test
+    fun `a row leads with the food, and a meal's own name is never lost`() {
+        val lunch = meal("1", "Lunch", protein = 40).copy(detail = "Rice, chicken")
+        assertEquals("Rice, chicken", lunch.title())
+        assertEquals("40 g protein", lunch.meta())
+        assertEquals("Rice, chicken", lunch.food())
+
+        val named = meal("2", "Post-session").copy(detail = "Shake")
+        assertEquals("Post-session", named.title())
+        assertEquals("Shake", named.meta())
+        assertEquals("Post-session · Shake", named.food())
+
+        assertEquals("Dinner", meal("3", "Dinner").title())
     }
 }
 

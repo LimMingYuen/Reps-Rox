@@ -79,6 +79,8 @@ fun exportPlan(
 
     appendLine()
     appendLine("## Meals")
+    appendLine()
+    appendLine("Name each meal Breakfast, Lunch, Dinner or Snack, and put the food under Detail.")
 
     val byDay = meals.groupBy { it.date }.toSortedMap()
     if (byDay.isEmpty()) {
