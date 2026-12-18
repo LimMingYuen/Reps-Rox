@@ -15,7 +15,7 @@ private val Context.mealStore: DataStore<Preferences> by preferencesDataStore(na
 
 private val MEALS_KEY = stringPreferencesKey("meals")
 
-/** The week every day ahead repeats, in the log's own format — see [mealWeek]. */
+/** The week, or cycle of weeks, every day ahead repeats, in the log's own format — see [mealWeek]. */
 private val ROLLING_KEY = stringPreferencesKey("rolling")
 
 /** Days ahead that were written down and so no longer print from the rolling week. */
