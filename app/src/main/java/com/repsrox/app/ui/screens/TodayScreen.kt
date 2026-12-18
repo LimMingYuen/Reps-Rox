@@ -171,11 +171,12 @@ fun TodayScreen(
             onSeeWeek = { viewModel.go(Screen.Plan) },
         )
 
+        val baseKcal = fuelViewModel.baseKcal.collectAsState().value
         val fuel = fuelViewModel.meals.collectAsState().value
             ?.filter { it.date == today }
             ?.let { meals ->
-                remember(meals, todaySession) {
-                    summariseFuel(meals, targetKcal(training = todaySession != null))
+                remember(meals, todaySession, baseKcal) {
+                    baseKcal?.let { summariseFuel(meals, targetKcal(todaySession != null, it)) }
                 }
             }
         FuelStrip(summary = fuel, onClick = { viewModel.go(Screen.Fuel) })

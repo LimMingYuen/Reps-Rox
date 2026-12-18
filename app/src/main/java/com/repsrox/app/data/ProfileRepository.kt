@@ -14,6 +14,7 @@ private val Context.profileStore: DataStore<Preferences> by preferencesDataStore
 
 private val NAME_KEY = stringPreferencesKey("name")
 private val REST_KEY = intPreferencesKey("rest_seconds")
+private val KCAL_KEY = intPreferencesKey("base_target_kcal")
 
 /** How long the rest clock runs after a set, until the athlete says otherwise. */
 const val DEFAULT_REST_SECONDS = 105
@@ -42,6 +43,15 @@ class ProfileRepository(context: Context) {
 
     suspend fun setRestSeconds(seconds: Int) {
         store.edit { prefs -> prefs[REST_KEY] = seconds.coerceIn(REST_RANGE_SECONDS) }
+    }
+
+    /** What a rest day aims at, before a training day's bonus goes on top. */
+    val baseKcal: Flow<Int> = store.data.map { prefs ->
+        (prefs[KCAL_KEY] ?: BASE_TARGET_KCAL).coerceIn(TARGET_KCAL_RANGE)
+    }
+
+    suspend fun setBaseKcal(kcal: Int) {
+        store.edit { prefs -> prefs[KCAL_KEY] = kcal.coerceIn(TARGET_KCAL_RANGE) }
     }
 
     /** Sets the name, or clears it when what was typed is only whitespace. */

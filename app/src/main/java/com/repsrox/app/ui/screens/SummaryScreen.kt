@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.repsrox.app.data.Session
 import com.repsrox.app.data.TARGET_PROTEIN_G
 import com.repsrox.app.data.TRAINING_KCAL
@@ -33,6 +34,7 @@ import com.repsrox.app.data.targetKcal
 import com.repsrox.app.data.topSet
 import com.repsrox.app.data.totalSets
 import com.repsrox.app.data.volumeKg
+import com.repsrox.app.ui.FuelViewModel
 import com.repsrox.app.ui.RepsRoxViewModel
 import com.repsrox.app.ui.Screen
 import com.repsrox.app.ui.components.AccentAction
@@ -56,7 +58,8 @@ import com.repsrox.app.ui.theme.mono
 import com.repsrox.app.ui.theme.oswald
 
 @Composable
-fun SummaryScreen(viewModel: RepsRoxViewModel) {
+fun SummaryScreen(viewModel: RepsRoxViewModel, fuelViewModel: FuelViewModel = viewModel()) {
+    val baseKcal = fuelViewModel.baseKcal.collectAsState().value
     val sessions by viewModel.bankedSessions.collectAsState()
 
     Column(
@@ -78,6 +81,7 @@ fun SummaryScreen(viewModel: RepsRoxViewModel) {
                 session = viewModel.viewedSession
                     ?.let { picked -> sessions!!.firstOrNull { it.finishedAt == picked } }
                     ?: sessions!!.first(),
+                baseKcal = baseKcal,
                 onTrain = { viewModel.go(Screen.Plan) },
                 onDone = { viewModel.go(Screen.Today) },
             )
@@ -112,6 +116,7 @@ private fun ColumnScope.NothingBanked(onStart: () -> Unit) {
 @Composable
 private fun ColumnScope.Banked(
     session: Session,
+    baseKcal: Int?,
     onTrain: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -188,26 +193,29 @@ private fun ColumnScope.Banked(
         }
     }
 
-    Panel(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(13.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // Held back until the target is read, rather than flashing the default.
+    if (baseKcal != null) {
+        Panel(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(13.dp),
         ) {
-            Icon(
-                Icons.Outlined.Restaurant,
-                contentDescription = null,
-                tint = TextMuted,
-                modifier = Modifier.size(19.dp),
-            )
-            Text(
-                "Training day: calorie target up $TRAINING_KCAL kcal to " +
-                    "${formatKcal(targetKcal(training = true))}. Protein holds at $TARGET_PROTEIN_G g.",
-                color = TextSubtle,
-                style = inter(12.5f, lineHeight = 1.5f),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Restaurant,
+                    contentDescription = null,
+                    tint = TextMuted,
+                    modifier = Modifier.size(19.dp),
+                )
+                Text(
+                    "Training day: calorie target up $TRAINING_KCAL kcal to " +
+                        "${formatKcal(targetKcal(training = true, base = baseKcal))}. Protein holds at $TARGET_PROTEIN_G g.",
+                    color = TextSubtle,
+                    style = inter(12.5f, lineHeight = 1.5f),
+                )
+            }
         }
     }
 
