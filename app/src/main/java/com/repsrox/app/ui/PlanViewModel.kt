@@ -16,6 +16,7 @@ import com.repsrox.app.data.projectPlan
 import com.repsrox.app.data.rollingWeek
 import com.repsrox.app.data.settleWeeks
 import com.repsrox.app.data.weekStart
+import com.repsrox.app.data.writeDownForSave
 import com.repsrox.app.data.writeDownWeek
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -83,7 +84,8 @@ class PlanViewModel(application: Application) : AndroidViewModel(application) {
 
     fun save(session: PlannedSession) {
         viewModelScope.launch {
-            writeDown(session.date.weekStart())
+            writeDownForSave(repository.sessions.first(), rolling.plan.first(), session)
+                ?.let { repository.replaceAll(it) }
             repository.save(session)
         }
     }
