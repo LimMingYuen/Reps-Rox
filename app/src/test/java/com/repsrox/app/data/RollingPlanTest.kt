@@ -353,6 +353,109 @@ class RollingPlanTest {
         assertEquals(emptyList<PlannedSession>(), applyPlanToWrittenWeeks(emptyList(), plan, monday) { "new-$it" })
     }
 
+    // ── A session moved out of the week it was printed in ───────────────────
+
+    /**
+     * What older builds left behind: next Monday's printed session stored in this
+     * week, and nothing of next week's written down.
+     */
+    private val movedEarly = listOf(
+        stored(monday.plusDays(2), id = "mine"),
+        plan.materialise(monday.plusWeeks(1)) { rollingId(monday.plusWeeks(1), it) }
+            .first().copy(date = monday.plusDays(5)),
+    )
+
+    private fun assertNoneLostOrDoubled(before: List<PlannedSession>, after: List<PlannedSession>) {
+        assertEquals(after.map { it.id }.distinct(), after.map { it.id })
+        assertTrue(after.containsAll(before))
+    }
+
+    @Test
+    fun `a session moved out of its week is not printed there again`() {
+        val projected = projectPlan(movedEarly, plan, today = monday, weeks = 3)
+
+        assertNoneLostOrDoubled(movedEarly, projected)
+        // Next week keeps the session that was not moved, and the week after is whole.
+        assertEquals(listOf("Upper A"), projected.filter { it.date.weekStart() == monday.plusWeeks(1) }.map { it.name })
+        assertEquals(2, projected.count { it.date.weekStart() == monday.plusWeeks(2) })
+    }
+
+    @Test
+    fun `writing down a week a session was moved out of does not double it`() {
+        val written = writeDownWeek(movedEarly, plan, monday.plusWeeks(1))!!
+
+        assertNoneLostOrDoubled(movedEarly, written)
+        assertEquals(3, written.size)
+    }
+
+    @Test
+    fun `settling a week a session was moved out of does not double it`() {
+        val settled = settleWeeks(movedEarly, plan, from = monday, today = monday.plusWeeks(2))!!
+
+        assertNoneLostOrDoubled(movedEarly, settled)
+        assertEquals(3, settled.size)
+    }
+
+    /** What `PlanViewModel.save` does: write down what needs it, then put the session in by id. */
+    private fun save(before: List<PlannedSession>, session: PlannedSession, rolling: WeekTemplate = plan) =
+        (writeDownForSave(before, rolling, session) ?: before).filterNot { it.id == session.id } + session
+
+    @Test
+    fun `moving a printed session writes down both the week it leaves and the one it joins`() {
+        val nextWeek = monday.plusWeeks(1)
+        val printed = projectPlan(emptyList(), plan, today = monday, weeks = 2).first { it.date == nextWeek }
+        val moved = printed.copy(date = monday.plusDays(5))
+
+        val saved = save(emptyList(), moved)
+
+        assertEquals(listOf(monday, monday.plusDays(3), monday.plusDays(5), nextWeek.plusDays(3)), saved.map { it.date }.sorted())
+        assertNoneLostOrDoubled(listOf(moved), projectPlan(saved, plan, today = monday))
+        assertNull(settleWeeks(saved, plan, from = monday, today = monday.plusWeeks(2)))
+    }
+
+    @Test
+    fun `a session put off to a later week leaves the week it was printed in`() {
+        val printed = projectPlan(emptyList(), plan, today = monday, weeks = 1).first()
+        val moved = printed.copy(date = monday.plusWeeks(1).plusDays(1))
+
+        val saved = save(emptyList(), moved)
+
+        assertNoneLostOrDoubled(listOf(moved), saved)
+        assertEquals(listOf(monday.plusDays(3)), saved.map { it.date }.filter { it < monday.plusWeeks(1) })
+    }
+
+    @Test
+    fun `moving the only session a week prints leaves nothing there to print`() {
+        val single = plan.copy(sessions = plan.sessions.take(1))
+        val nextWeek = monday.plusWeeks(1)
+        val moved = projectPlan(emptyList(), single, today = monday, weeks = 2).last().copy(date = monday.plusDays(5))
+
+        val saved = save(emptyList(), moved, single)
+
+        assertNull(writeDownWeek(saved, single, nextWeek))
+        assertNull(settleWeeks(saved, single, from = monday, today = monday.plusWeeks(2)))
+        assertTrue(projectPlan(saved, single, today = monday).none { it.date.weekStart() == nextWeek })
+    }
+
+    @Test
+    fun `editing a moved session again does not bring its old week back`() {
+        // Moved out of last week into this one, and the rest of last week deleted since.
+        val moved = plan.materialise(monday.minusWeeks(1)) { rollingId(monday.minusWeeks(1), it) }
+            .first().copy(date = monday)
+
+        assertNull(writeDownForSave(listOf(moved), plan, moved.copy(name = "Renamed")))
+    }
+
+    @Test
+    fun `a plan already holding a moved session can be edited without losing anything`() {
+        val left = projectPlan(movedEarly, plan, today = monday, weeks = 2).last()
+
+        val saved = save(movedEarly, left.copy(name = "Renamed"))
+
+        assertNoneLostOrDoubled(movedEarly, saved)
+        assertEquals(3, saved.size)
+    }
+
     // ── Carrying a change made on the day into the plan ──────────────────────
 
     private val heavier = squat.copy(sets = squat.sets.map { it.copy(kg = "125") })

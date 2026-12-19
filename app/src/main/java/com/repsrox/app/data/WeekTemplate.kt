@@ -173,6 +173,15 @@ fun rollingWeek(id: String): LocalDate? {
 }
 
 /**
+ * The week beginning [weekStart] as the plan prints it, short of any session whose
+ * id is in [storedIds]. A printed session moved to another week is stored there
+ * under the id it was printed with, so printing it again would double the session
+ * up, and the database refuses a plan holding the same id twice.
+ */
+private fun WeekTemplate.printWeek(weekStart: LocalDate, storedIds: Set<String>): List<PlannedSession> =
+    materialise(weekStart) { rollingId(weekStart, it) }.filterNot { it.id in storedIds }
+
+/**
  * The plan as the app reads it: what is stored, plus [rolling] printed onto every
  * week from [today]'s on that holds nothing of its own. Weeks behind you are left
  * as they were — a plan says what you will do, and cannot say what you did.
@@ -185,18 +194,20 @@ fun projectPlan(
 ): List<PlannedSession> {
     if (rolling == null || rolling.sessions.isEmpty()) return stored
     val spokenFor = stored.mapTo(mutableSetOf()) { it.date.weekStart() }
+    val storedIds = stored.mapTo(mutableSetOf()) { it.id }
     val start = today.weekStart()
     val printed = (0 until weeks)
         .map { start.plusWeeks(it.toLong()) }
         .filterNot { it in spokenFor }
-        .flatMap { week -> rolling.materialise(week) { index -> rollingId(week, index) } }
+        .flatMap { rolling.printWeek(it, storedIds) }
     return (stored + printed).sortedBy { it.date }
 }
 
 /**
  * The week beginning [weekStart] written down as the plan currently prints it, or
- * null when there is nothing to write: no plan is in force, or the week already
- * holds sessions of its own and is nobody's business but its own.
+ * null when there is nothing to write: no plan is in force, the week already holds
+ * sessions of its own and is nobody's business but its own, or everything the plan
+ * prints there has been moved to another week.
  *
  * This is what a week has to go through before anything in it can be edited,
  * finished or deleted — until then its sessions are printed rather than stored,
@@ -209,7 +220,30 @@ fun writeDownWeek(
 ): List<PlannedSession>? {
     if (rolling == null || rolling.sessions.isEmpty()) return null
     if (stored.any { it.date.weekStart() == weekStart }) return null
-    return (stored + rolling.materialise(weekStart) { rollingId(weekStart, it) }).sortedBy { it.date }
+    val printed = rolling.printWeek(weekStart, stored.mapTo(mutableSetOf()) { it.id })
+    if (printed.isEmpty()) return null
+    return (stored + printed).sortedBy { it.date }
+}
+
+/**
+ * What has to be written down before [session] can be saved, or null when nothing
+ * does: the week it lands in and, when it is still only a printing of the plan, the
+ * week it was printed from. Without the second, a session moved to another week
+ * would leave its own week to be printed again from the plan, as though nothing had
+ * been taken out of it.
+ *
+ * A session already stored has been through this once. Its old week is not written
+ * down again, since by now that week may be empty on purpose, or behind you.
+ */
+fun writeDownForSave(
+    stored: List<PlannedSession>,
+    rolling: WeekTemplate?,
+    session: PlannedSession,
+): List<PlannedSession>? {
+    val printedFrom = rollingWeek(session.id).takeIf { stored.none { it.id == session.id } }
+    val written = listOfNotNull(session.date.weekStart(), printedFrom)
+        .fold(stored) { plan, week -> writeDownWeek(plan, rolling, week) ?: plan }
+    return written.takeIf { it != stored }
 }
 
 /**
@@ -235,10 +269,11 @@ fun settleWeeks(
     val end = today.weekStart()
     if (!start.isBefore(end)) return null
     val spokenFor = stored.mapTo(mutableSetOf()) { it.date.weekStart() }
+    val storedIds = stored.mapTo(mutableSetOf()) { it.id }
     val printed = generateSequence(start) { it.plusWeeks(1) }
         .takeWhile { it.isBefore(end) }
         .filterNot { it in spokenFor }
-        .flatMap { week -> rolling.materialise(week) { index -> rollingId(week, index) } }
+        .flatMap { rolling.printWeek(it, storedIds) }
         .toList()
     if (printed.isEmpty()) return null
     return (stored + printed).sortedBy { it.date }
