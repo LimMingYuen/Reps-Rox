@@ -1,9 +1,11 @@
 <resources>
     <string name="app_name">RepsRox</string>
     <string name="live_edit_exercise">Edit %1$s</string>
+    <string name="live_exercise_complete">Complete</string>
     <string name="live_sets_hint">Tap a set to bank it. Hold to change it.</string>
-    <string name="live_rest_target">Rest · %1$s</string>
-    <string name="live_rest_ready">READY</string>
+    <string name="live_rest">Rest</string>
+    <string name="live_rest_target">Rest %1$s</string>
+    <string name="live_rest_ready">Ready</string>
     <string name="live_rest_skip">Skip</string>
     <string name="live_rest_skip_label">Skip rest</string>
     <string name="live_rest_shorten">Shorten rest by 15 seconds</string>

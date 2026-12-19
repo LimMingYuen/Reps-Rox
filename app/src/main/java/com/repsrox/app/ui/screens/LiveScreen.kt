@@ -1,6 +1,5 @@
 package com.repsrox.app.ui.screens
 
-import androidx.compose.ui.graphics.Color
 import com.repsrox.app.ui.components.Meter
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -27,6 +26,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.repsrox.app.R
@@ -58,12 +59,9 @@ import com.repsrox.app.ui.components.AccentAction
 import com.repsrox.app.ui.components.Panel
 import com.repsrox.app.ui.components.QuietAction
 import com.repsrox.app.ui.components.RuledRow
-import com.repsrox.app.ui.components.SectionLabel
 import com.repsrox.app.ui.theme.Accent
-import com.repsrox.app.ui.theme.OnAccent
 import com.repsrox.app.ui.theme.AccentLineSoft
 import com.repsrox.app.ui.theme.AccentSet
-import com.repsrox.app.ui.theme.BorderAction
 import com.repsrox.app.ui.theme.BorderChip
 import com.repsrox.app.ui.theme.SurfaceRaised
 import com.repsrox.app.ui.theme.TextDim
@@ -72,7 +70,6 @@ import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
-import com.repsrox.app.ui.theme.TrackSoft
 import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
@@ -286,24 +283,47 @@ private fun PausedLabel(seconds: Int) {
     )
 }
 
-/** An exercise waiting its turn, or already worked: one line that opens it. */
+/** Whether every set is banked. An exercise with no sets has nothing to finish. */
+private fun Exercise.isComplete(setsDone: Int) = sets.isNotEmpty() && setsDone >= sets.size
+
+/** The volt tick on a finished exercise, the same one a done day wears on the plan. */
+@Composable
+private fun CompleteTick(size: Dp) {
+    Icon(
+        Icons.Filled.CheckCircle,
+        contentDescription = stringResource(R.string.live_exercise_complete),
+        tint = Accent,
+        modifier = Modifier.size(size),
+    )
+}
+
+/**
+ * An exercise waiting its turn, or already worked: one line that opens it. A finished
+ * one trades its number for a tick, so what is left reads at a glance mid-session.
+ */
 @Composable
 private fun ExerciseRow(number: Int, exercise: Exercise, setsDone: Int, onClick: () -> Unit) {
-    val complete = setsDone == exercise.sets.size
+    val complete = exercise.isComplete(setsDone)
     RuledRow(onClick = onClick, verticalPadding = 15.dp) {
-        Text(
-            "$number",
-            color = TextDim,
-            style = oswald(12f, FontWeight.W700),
-            modifier = Modifier.width(14.dp),
-        )
+        // One width for both, so the names stay in line as ticks replace numbers.
+        Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) {
+            if (complete) {
+                CompleteTick(18.dp)
+            } else {
+                Text("$number", color = TextDim, style = oswald(12f, FontWeight.W700))
+            }
+        }
         Text(
             exercise.name,
             color = if (complete) TextMuted else TextPrimary,
             style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
             modifier = Modifier.weight(1f),
         )
-        Text("$setsDone/${exercise.sets.size}", color = TextFaint, style = mono(12f))
+        Text(
+            "$setsDone/${exercise.sets.size}",
+            color = if (complete) Accent else TextFaint,
+            style = mono(12f),
+        )
     }
 }
 
@@ -333,8 +353,14 @@ private fun CurrentExerciseCard(
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(exercise.name.uppercase(), color = TextPrimary, style = display(28f))
-                Text(exercise.target, color = TextSecondary, style = mono(13f))
+                Text(exercise.name.uppercase(), color = TextPrimary, style = display(22f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (exercise.isComplete(setsDone)) CompleteTick(16.dp)
+                    Text(exercise.target, color = TextSecondary, style = mono(13f))
+                }
             }
             // Drawn small to sit quietly in the card, with a finger-sized target.
             Box(
@@ -407,95 +433,75 @@ private fun RowScope.SetChip(
 }
 
 /**
- * The rest clock, under the sets that start it. It keeps one height whether or not it
- * is running, so banking a set never moves the sets below a thumb.
+ * The rest clock, under the sets that start it. One quiet line: volt fill is kept for
+ * the session's main button, so only the count, and then the word Ready, wears the
+ * accent. It keeps one height whether or not it is running, so banking a set never
+ * moves the sets below a thumb.
  */
 @Composable
 private fun RestStrip(seconds: Int, target: Int, onAdjust: (Int) -> Unit, onSkip: () -> Unit) {
-    // While the clock runs the count is the volt thing on screen; when it runs
-    // out the whole strip floods volt, since that is the moment to lift.
     val resting = seconds > 0
-    val shape = RoundedCornerShape(12.dp)
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (resting) SurfaceRaised else Accent, shape)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Column(
+    Box(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
                 Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SectionLabel(
-                    stringResource(R.string.live_rest_target, formatMinutes(target)),
-                    color = if (resting) TextFaint else OnAccent,
-                    tracking = 0.06f,
-                )
+                val label = @Composable { text: String ->
+                    Text(
+                        text,
+                        color = TextFaint,
+                        style = inter(12f),
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+                if (resting) label(stringResource(R.string.live_rest))
                 Text(
                     if (resting) formatMinutes(seconds) else stringResource(R.string.live_rest_ready),
-                    color = if (resting) Accent else OnAccent,
-                    style = display(34f),
+                    color = Accent,
+                    style = oswald(20f, FontWeight.W700),
                     maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
                 )
+                // Once the clock is out, the length it will next run for is what ±15 changes.
+                if (!resting) label(stringResource(R.string.live_rest_target, formatMinutes(target)))
             }
             // Skip comes and goes on the inside, so the other two never shift.
             if (resting) {
                 RestButton(
                     stringResource(R.string.live_rest_skip),
                     stringResource(R.string.live_rest_skip_label),
-                    resting,
-                    primary = true,
                     onClick = onSkip,
                 )
             }
-            RestButton("−15", stringResource(R.string.live_rest_shorten), resting) { onAdjust(-1) }
-            RestButton("+15", stringResource(R.string.live_rest_lengthen), resting) { onAdjust(1) }
+            RestButton("−15", stringResource(R.string.live_rest_shorten)) { onAdjust(-1) }
+            RestButton("+15", stringResource(R.string.live_rest_lengthen)) { onAdjust(1) }
         }
-        Meter(
-            fraction = if (resting) seconds / target.coerceAtLeast(1).toFloat() else 0f,
-            track = if (resting) TrackSoft else Color.Transparent,
-            height = 4.dp,
-        )
+        if (resting) {
+            Meter(
+                fraction = seconds / target.coerceAtLeast(1).toFloat(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+                height = 2.dp,
+            )
+        }
     }
 }
 
+/** Drawn as bare text to stay quiet beside the count, with a finger-sized target. */
 @Composable
-private fun RestButton(
-    label: String,
-    description: String,
-    resting: Boolean,
-    primary: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(12.dp)
+private fun RestButton(label: String, description: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(width = 52.dp, height = 48.dp)
-            .clip(shape)
-            .background(if (primary) TextPrimary else Color.Transparent, shape)
-            .border(
-                1.dp,
-                when {
-                    primary -> TextPrimary
-                    resting -> BorderAction
-                    // On the volt "ready" strip everything inverts to black.
-                    else -> OnAccent
-                },
-                shape,
-            )
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (resting && !primary) TextPrimary else OnAccent,
+            color = TextPrimary,
             style = inter(14f, FontWeight.W700, lineHeight = 1f),
             maxLines = 1,
         )
