@@ -18,15 +18,13 @@ An Android app for tracking workouts and reps.
    cd RepsRox
    ```
 2. Open the project folder in Android Studio.
-3. Android Studio will detect the missing `gradlew` wrapper binary and offer to
-   generate it automatically — accept the prompt (this repo was hand-scaffolded
-   without a local JDK/Gradle installed, so the wrapper jar isn't checked in).
-4. Let Gradle sync and download dependencies.
-5. Run the app on an emulator or physical device (see below for options).
+3. Let Gradle sync and download dependencies.
+4. Run the app on an emulator or physical device (see below for options).
 
 ## Tech Stack
 
 - **Kotlin** + **Jetpack Compose** (Material 3)
+- **Room** and **DataStore** for storage, on the device; there is no server
 - Gradle version catalog (`gradle/libs.versions.toml`)
 - Min SDK 26, Target/Compile SDK 35
 
@@ -48,22 +46,26 @@ Fonts are the Oswald and Inter **variable** files, bundled in `res/font/`. Each
 ```
 RepsRox/
 ├── app/
+│   ├── schemas/                            # Exported Room schemas, one per version
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/repsrox/app/
 │       │   │   ├── MainActivity.kt
-│       │   │   ├── data/                     # Models, repositories, and DemoData.kt
+│       │   │   ├── data/                     # Models, repositories, and the Room database (db/)
 │       │   │   └── ui/
 │       │   │       ├── RepsRoxApp.kt       # Top bar, screen switch, bottom nav
 │       │   │       ├── RepsRoxViewModel.kt # Session/timer state + clock formatting
+│       │   │       ├── *ViewModel.kt       # Plan, Fuel, Body and Profile state
 │       │   │       ├── Screen.kt           # The nine screens and their nav grouping
-│       │   │       ├── components/         # Mark, Panel, SegmentRing, Meter, rows
+│       │   │       ├── components/         # Mark, Panel, Meter, fields, calendar, icons
 │       │   │       ├── screens/            # One file per screen
 │       │   │       └── theme/              # Colour, type, theme
 │       │   ├── res/                        # fonts, strings, themes, icons
 │       │   └── AndroidManifest.xml
 │       ├── test/                           # JVM unit tests
 │       └── androidTest/                    # Instrumented tests
+├── specs/                                  # Feature specs, plans and task lists
+├── .claude/                                # Shared Claude Code agents and /sdd-* commands
 ├── gradle/
 │   ├── libs.versions.toml                  # Dependency version catalog
 │   └── wrapper/gradle-wrapper.properties
@@ -73,13 +75,22 @@ RepsRox/
 
 ### Screens
 
-`Today`, `The week`, `Session` (live strength logging), `Run`, `Race sim`,
-`Fuel`, `Body`, `Summary` and `Profile`. Five bottom-bar destinations own them in
-groups — Train covers the week, live session, run and summary; You covers profile
-and body — and Back walks out to the group's root.
+`Today`, `The week`, `New session`, `Session` (live strength logging), `Run`,
+`Fuel`, `Body`, `Summary` and `Profile`. Four bottom-bar destinations own them in
+groups — Today and Fuel stand alone; Train covers the week, the session builder,
+live session, run and summary; You covers profile and body. Back retraces a
+followed link, then walks out to the group's root.
 
-The week, meals, weigh-ins and finished strength sessions are kept on disk
-(DataStore); the run and the race sim are still fixed sample data.
+The week, saved weeks, weigh-ins and workouts in progress are kept in Room;
+finished sessions, meals, the rolling plan and the profile are kept in DataStore.
+
+### Building a larger feature
+
+Larger features are written down before they are coded, with four Claude Code
+commands: `/sdd-spec <idea>`, `/sdd-plan NNN`, `/sdd-tasks NNN` and
+`/sdd-implement NNN`. Each feature gets a folder in `specs/`, started from
+`specs/_template/`. `CLAUDE.md` says when to use them and lists the project's
+rules.
 
 ### Plan documents
 
