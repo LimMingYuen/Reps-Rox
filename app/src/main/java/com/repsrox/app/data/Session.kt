@@ -12,12 +12,17 @@ import java.util.Locale
  */
 data class LoggedExercise(val name: String, val sets: List<WorkSet>)
 
-/** A strength session, as banked from the live screen. */
+/**
+ * A strength session, as banked from the live screen. [plannedId] is the session on
+ * the plan it was worked from, so it is still found when it was done on another day
+ * or renamed since. Null on anything banked before the log kept it.
+ */
 data class Session(
     val finishedAt: Instant,
     val name: String,
     val seconds: Int,
     val exercises: List<LoggedExercise>,
+    val plannedId: String? = null,
 )
 
 /** The load one set moved. Metres are a distance, not a rep count, so they move none. */
@@ -64,7 +69,8 @@ data class TopSet(val exercise: String, val set: WorkSet)
 val Session.topSet: TopSet?
     get() = exercises
         .flatMap { exercise -> exercise.sets.map { TopSet(exercise.name, it) } }
-        .filter { it.set.unit == SetUnit.REPS }
+        // Bodyweight work has no load to call the heaviest.
+        .filter { it.set.unit == SetUnit.REPS && it.set.kg.isNotBlank() }
         .maxByOrNull { it.set.kg.toFloatOrNull() ?: 0f }
 
 /** "7.8t" above a tonne, "840 kg" below it — the design's short volume figure. */
@@ -76,17 +82,18 @@ fun formatVolume(kg: Float): String = when {
 /**
  * How the summary lists an exercise: "5 / 5 / 5 · 120 kg" for even loading,
  * "4 × 25 m · 150 kg" for a carry, and the sets spelled out one by one when the
- * weight moved between them.
+ * weight moved between them. Bodyweight work names no load at all.
  */
 fun LoggedExercise.detail(): String {
     if (sets.isEmpty()) return "—"
     val kg = sets.first().kg
     val evenlyLoaded = sets.all { it.kg == kg }
+    val load = if (kg.isBlank()) "" else " · $kg kg"
 
     return when {
-        !evenlyLoaded -> sets.joinToString(" / ") { "${it.reps}×${it.kg}" }
-        sets.first().unit == SetUnit.METRES -> "${sets.size} × ${sets.first().reps} m · $kg kg"
-        else -> sets.joinToString(" / ") { "${it.reps}" } + " · $kg kg"
+        !evenlyLoaded -> sets.joinToString(" / ") { if (it.kg.isBlank()) "${it.reps}" else "${it.reps}×${it.kg}" }
+        sets.first().unit == SetUnit.METRES -> "${sets.size} × ${sets.first().reps} m$load"
+        else -> sets.joinToString(" / ") { "${it.reps}" } + load
     }
 }
 

@@ -50,6 +50,49 @@ class SessionLogCodecTest {
     }
 
     @Test
+    fun `keeps a bodyweight session, so yesterday's does not read as the newest`() {
+        // As older builds wrote it: the load left empty, not zero.
+        val raw = """
+            1755302400|1800|Core|Burpees:12*,12*;Broad jump:20**m
+            1755216000|3492|Lower push|Back squat:5*120
+        """.trimIndent()
+
+        val newest = decodeSessions(raw).first()
+        assertEquals("Core", newest.name)
+        assertEquals(
+            listOf(
+                LoggedExercise("Burpees", List(2) { WorkSet(12, "") }),
+                LoggedExercise("Broad jump", listOf(WorkSet(20, "", SetUnit.METRES))),
+            ),
+            newest.exercises,
+        )
+        assertEquals(raw, encodeSessions(decodeSessions(raw)))
+    }
+
+    @Test
+    fun `reads records from before the plan link, and writes them back unchanged`() {
+        val raw = """
+            1755302400|3492|Lower push|Back squat:5*120,5*120;Sled push:25*150*m
+            1755129600|1800|Upper pull|Barbell row:8*60
+        """.trimIndent()
+
+        val log = decodeSessions(raw)
+        assertEquals(listOf(null, null), log.map { it.plannedId })
+        assertEquals(raw, encodeSessions(log))
+    }
+
+    @Test
+    fun `round trips the planned session a record came from`() {
+        val linked = session().copy(plannedId = "rolling-2025-08-11-0")
+        assertEquals(listOf(linked), decodeSessions(encodeSessions(listOf(linked))))
+    }
+
+    @Test
+    fun `reads an empty link as none`() {
+        assertNull(decodeSessions("1755302400|3492|Lower push|Back squat:5*120|").single().plannedId)
+    }
+
+    @Test
     fun `decodes an emptied log as empty, not as a bad record`() {
         assertEquals(emptyList<Session>(), decodeSessions(""))
     }
@@ -68,6 +111,110 @@ class SessionLogCodecTest {
     fun `strips separators out of a name rather than letting it break the record`() {
         val decoded = decodeSessions(encodeSessions(listOf(session(name = "Legs|and:sled"))))
         assertEquals("Legsandsled", decoded.single().name)
+    }
+}
+
+class BankedForTest {
+
+    private val zone = ZoneId.of("UTC")
+
+    /** The Wednesday of a week running Monday 10 to Sunday 16 August. */
+    private val day = LocalDate.of(2026, 8, 12)
+
+    private fun planned(id: String, date: LocalDate = day, name: String = "Easy day") =
+        PlannedSession(id, date, name, SessionKind.STRENGTH, done = true)
+
+    private fun banked(date: LocalDate, plannedId: String? = null, name: String = "Easy day", hour: Long = 12) =
+        session(name = name).copy(
+            finishedAt = date.atStartOfDay(zone).plusHours(hour).toInstant(),
+            plannedId = plannedId,
+        )
+
+    /** Through the codec, so it is matched as the log hands it back: newest first, names stripped. */
+    private fun logOf(vararg sessions: Session) = decodeSessions(encodeSessions(sessions.toList()))
+
+    private fun List<Session>.find(planned: PlannedSession, vararg others: PlannedSession) =
+        bankedFor(planned, listOf(planned) + others, zone)
+
+    @Test
+    fun `finds a linked session done early or late, in another week even`() {
+        for (done in listOf(day.minusDays(1), day.plusDays(1), day.plusDays(9))) {
+            val record = banked(done, plannedId = "a")
+            assertEquals(record, logOf(record).find(planned("a")))
+        }
+    }
+
+    @Test
+    fun `finds a linked session renamed and moved since`() {
+        val record = banked(day, plannedId = "a")
+        assertEquals(record, logOf(record).find(planned("a", day.plusDays(8), "Recovery")))
+    }
+
+    @Test
+    fun `tells two linked sessions of the same name apart`() {
+        val first = banked(day, plannedId = "b")
+        val second = banked(day.plusDays(1), plannedId = "a")
+        val log = logOf(first, second)
+        val a = planned("a")
+        val b = planned("b", day.plusDays(1))
+
+        assertEquals(second, log.find(a, b))
+        assertEquals(first, log.find(b, a))
+    }
+
+    @Test
+    fun `takes the newest of two records linked to one session`() {
+        val again = banked(day, plannedId = "a", hour = 18)
+        assertEquals(again, logOf(banked(day, plannedId = "a"), again).find(planned("a")))
+    }
+
+    @Test
+    fun `finds an unlinked session whose name lost its separators in the log`() {
+        val found = logOf(banked(day, name = "Lower 2, muscle")).find(planned("a", name = "Lower 2, muscle"))
+        assertEquals("Lower 2 muscle", found?.name)
+    }
+
+    @Test
+    fun `finds an unlinked session done on another day of the week`() {
+        for (done in listOf(LocalDate.of(2026, 8, 10), LocalDate.of(2026, 8, 16))) {
+            val record = banked(done)
+            assertEquals(record, logOf(record).find(planned("a")))
+        }
+    }
+
+    @Test
+    fun `prefers the planned day to a newer one in the same week`() {
+        val onTheDay = banked(day)
+        assertEquals(onTheDay, logOf(onTheDay, banked(day.plusDays(2))).find(planned("a")))
+    }
+
+    @Test
+    fun `leaves work done on another session's planned day to that session`() {
+        val record = banked(day.plusDays(1))
+        val other = planned("b", day.plusDays(1))
+
+        assertNull(logOf(record).find(planned("a"), other))
+        assertEquals(record, logOf(record).find(other, planned("a")))
+    }
+
+    @Test
+    fun `prefers the linked record to an unlinked one on the planned day`() {
+        val linked = banked(day.minusDays(1), plannedId = "a")
+        assertEquals(linked, logOf(linked, banked(day)).find(planned("a")))
+    }
+
+    @Test
+    fun `never opens strength work for a run of the same name`() {
+        val run = planned("a").copy(kind = SessionKind.RUN)
+        assertNull(logOf(banked(day)).find(run))
+    }
+
+    @Test
+    fun `passes over another name, another week and another session's record`() {
+        assertNull(logOf(banked(day, name = "Lower push")).find(planned("a")))
+        assertNull(logOf(banked(day.plusDays(7))).find(planned("a")))
+        assertNull(logOf(banked(day, plannedId = "b")).find(planned("a")))
+        assertNull(emptyList<Session>().find(planned("a")))
     }
 }
 
@@ -106,6 +253,12 @@ class SessionFiguresTest {
     }
 
     @Test
+    fun `has no top set when only bodyweight was banked`() {
+        val bodyweight = session(exercises = listOf(LoggedExercise("Burpees", listOf(WorkSet(12, "")))))
+        assertNull(bodyweight.topSet)
+    }
+
+    @Test
     fun `shows tonnes above a tonne and kilos below it`() {
         assertEquals("7.8t", formatVolume(7820f))
         assertEquals("840 kg", formatVolume(840f))
@@ -124,6 +277,19 @@ class SessionDetailTest {
     fun `counts the lengths when the figure is metres`() {
         val exercise = LoggedExercise("Sled push", List(4) { WorkSet(25, "150", SetUnit.METRES) })
         assertEquals("4 × 25 m · 150 kg", exercise.detail())
+    }
+
+    @Test
+    fun `names no load for bodyweight work`() {
+        assertEquals("12 / 12", LoggedExercise("Burpees", List(2) { WorkSet(12, "") }).detail())
+        assertEquals(
+            "1 × 20 m",
+            LoggedExercise("Broad jump", listOf(WorkSet(20, "", SetUnit.METRES))).detail(),
+        )
+        assertEquals(
+            "8 / 8×10",
+            LoggedExercise("Pull-up", listOf(WorkSet(8, ""), WorkSet(8, "10"))).detail(),
+        )
     }
 
     @Test

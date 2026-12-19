@@ -23,6 +23,7 @@ import com.repsrox.app.data.SessionKind
 import com.repsrox.app.data.SessionRepository
 import com.repsrox.app.data.WorkoutProgress
 import com.repsrox.app.data.WorkoutRepository
+import com.repsrox.app.data.bankedFor
 import com.repsrox.app.data.formatMinutes
 import com.repsrox.app.data.rollingWeek
 import com.repsrox.app.data.weekStart
@@ -33,7 +34,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.ZoneId
 import java.time.LocalDate
 import java.util.Locale
 
@@ -124,8 +124,12 @@ class RepsRoxViewModel(application: Application) : AndroidViewModel(application)
     /** Kilometres closed, in the order they were run. What the splits table shows. */
     val runSplits = mutableStateListOf<Int>()
 
-    /** Which banked session the summary shows. Null means the newest one. */
-    var viewedSession by mutableStateOf<Instant?>(null)
+    /**
+     * Which banked session the summary shows. Null means the newest one. Held whole
+     * rather than looked up in the log, since one just finished is still being
+     * written and the newest on disk is the session before it.
+     */
+    var viewedSession by mutableStateOf<Session?>(null)
         private set
 
     /** Null until the first read off disk lands, so the summary does not flash its empty state. */
@@ -176,9 +180,9 @@ class RepsRoxViewModel(application: Application) : AndroidViewModel(application)
         cameFrom = null
     }
 
-    /** Opens one particular banked session, rather than whichever is newest. */
+    /** Opens one particular session, rather than whichever is newest on disk. */
     fun openSession(session: Session) {
-        viewedSession = session.finishedAt
+        viewedSession = session
         moveTo(Screen.Summary)
     }
 
@@ -289,16 +293,26 @@ class RepsRoxViewModel(application: Application) : AndroidViewModel(application)
                 name = opened?.name ?: "Session",
                 seconds = sessionSeconds,
                 exercises = worked,
+                plannedId = opened?.id,
             )
-            viewModelScope.launch { sessions.bank(session) }
-            if (opened != null) viewModelScope.launch { markDone(opened.id) }
+            // In this order: a session marked done has to have its record on disk, and
+            // what was saved to resume it is only let go of once it has.
+            viewModelScope.launch {
+                sessions.bank(session)
+                if (opened != null) {
+                    markDone(opened.id)
+                    workouts.clear(opened.id)
+                }
+            }
+            openSession(session)
+        } else {
+            // Nothing worth a record, and nothing left to resume.
+            if (opened != null) viewModelScope.launch { workouts.clear(opened.id) }
+            // With nothing banked the summary would show some older session as this one.
+            go(Screen.Plan)
         }
-        // Banked or not, the session is over — nothing left here to resume.
-        opened?.let { session -> viewModelScope.launch { workouts.clear(session.id) } }
         sessionLive = false
         sessionOn = false
-        // With nothing banked the summary would show some older session as this one.
-        go(if (worked.isEmpty()) Screen.Plan else Screen.Summary)
     }
 
     /**
@@ -338,18 +352,24 @@ class RepsRoxViewModel(application: Application) : AndroidViewModel(application)
      * against it, or starts clean.
      */
     fun open(session: PlannedSession) {
-        // A finished session opens what was banked for it, not a blank board to
-        // work through — and bank — a second time.
-        if (session.done) {
-            val banked = bankedSessions.value?.firstOrNull {
-                it.name == session.name &&
-                    it.finishedAt.atZone(ZoneId.systemDefault()).toLocalDate() == session.date
-            }
-            if (banked != null) {
-                openSession(banked)
-                return
-            }
+        if (!session.done) {
+            openTracker(session)
+            return
         }
+        // A finished session opens what was banked for it, not a blank board to
+        // work through — and bank — a second time. Read off disk, since the copy
+        // held here may be stale or not loaded yet and would miss it.
+        val from = screen
+        viewModelScope.launch {
+            val banked = sessions.sessions.first().bankedFor(session, plans.sessions.first())
+            // The athlete went somewhere else while it was being read; leave them there.
+            if (screen != from) return@launch
+            if (banked != null) openSession(banked) else openTracker(session)
+        }
+    }
+
+    /** Puts [session] on the board it is worked through on. */
+    private fun openTracker(session: PlannedSession) {
         val tracker = when (session.kind) {
             SessionKind.RUN -> Screen.Run
             SessionKind.STRENGTH, SessionKind.REST -> Screen.Live

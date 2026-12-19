@@ -61,6 +61,8 @@ import com.repsrox.app.ui.theme.oswald
 fun SummaryScreen(viewModel: RepsRoxViewModel, fuelViewModel: FuelViewModel = viewModel()) {
     val targets = fuelViewModel.targets.collectAsState().value
     val sessions by viewModel.bankedSessions.collectAsState()
+    // The session just finished or picked from a list, or the newest when neither.
+    val shown = viewModel.viewedSession ?: sessions?.firstOrNull()
 
     Column(
         Modifier
@@ -69,22 +71,18 @@ fun SummaryScreen(viewModel: RepsRoxViewModel, fuelViewModel: FuelViewModel = vi
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         when {
+            shown != null -> Banked(
+                session = shown,
+                targets = targets,
+                onTrain = { viewModel.go(Screen.Plan) },
+                onDone = { viewModel.go(Screen.Today) },
+            )
             // Still reading the log off disk — hold the screen blank for the one
             // frame it takes rather than flashing the empty state.
             sessions == null -> Unit
             // There's no one fixed "the" session anymore to jump straight into —
             // starting one means picking it off the week.
-            sessions!!.isEmpty() -> NothingBanked(onStart = { viewModel.go(Screen.Plan) })
-            // A session picked from a list, or the newest when nothing was picked —
-            // which is what finishing one leaves behind.
-            else -> Banked(
-                session = viewModel.viewedSession
-                    ?.let { picked -> sessions!!.firstOrNull { it.finishedAt == picked } }
-                    ?: sessions!!.first(),
-                targets = targets,
-                onTrain = { viewModel.go(Screen.Plan) },
-                onDone = { viewModel.go(Screen.Today) },
-            )
+            else -> NothingBanked(onStart = { viewModel.go(Screen.Plan) })
         }
     }
 }
