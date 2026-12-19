@@ -65,6 +65,11 @@ android {
     }
 }
 
+// Each database version's schema is checked in, so a migration can be tested against it.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

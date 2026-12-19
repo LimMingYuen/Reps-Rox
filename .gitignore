@@ -45,5 +45,10 @@ out/
 /graft/
 
 # Claude Code local tooling
-/.claude/
+# The spec-driven agents and commands are shared; everything else stays local.
+/.claude/*
+!/.claude/agents/
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/sdd-*/
 /.mcp.json
