@@ -2,7 +2,6 @@ package com.repsrox.app.ui.screens
 
 import androidx.compose.ui.graphics.Color
 import com.repsrox.app.ui.components.Meter
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -24,26 +23,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.repsrox.app.R
 import com.repsrox.app.data.Exercise
 import com.repsrox.app.data.PlannedSession
 import com.repsrox.app.data.SetUnit
@@ -58,14 +61,10 @@ import com.repsrox.app.ui.components.RuledRow
 import com.repsrox.app.ui.components.SectionLabel
 import com.repsrox.app.ui.theme.Accent
 import com.repsrox.app.ui.theme.OnAccent
-import com.repsrox.app.ui.theme.AccentLine
 import com.repsrox.app.ui.theme.AccentLineSoft
 import com.repsrox.app.ui.theme.AccentSet
-import com.repsrox.app.ui.theme.AccentWash
 import com.repsrox.app.ui.theme.BorderAction
 import com.repsrox.app.ui.theme.BorderChip
-import com.repsrox.app.ui.theme.BorderSoft
-import com.repsrox.app.ui.theme.SurfaceBg
 import com.repsrox.app.ui.theme.SurfaceRaised
 import com.repsrox.app.ui.theme.TextDim
 import com.repsrox.app.ui.theme.TextFaint
@@ -73,7 +72,7 @@ import com.repsrox.app.ui.theme.TextMeta
 import com.repsrox.app.ui.theme.TextMuted
 import com.repsrox.app.ui.theme.TextPrimary
 import com.repsrox.app.ui.theme.TextSecondary
-import com.repsrox.app.ui.theme.TextSubtle
+import com.repsrox.app.ui.theme.TrackSoft
 import com.repsrox.app.ui.theme.display
 import com.repsrox.app.ui.theme.inter
 import com.repsrox.app.ui.theme.mono
@@ -81,6 +80,12 @@ import com.repsrox.app.ui.theme.oswald
 import java.util.Locale
 import java.time.format.TextStyle as DateTextStyle
 
+/**
+ * The session as one list, with the exercise being worked opened up where it stands.
+ * Its sets and the rest clock are inside it, so picking another exercise never means
+ * scrolling back to a card at the top to use it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewModel()) {
     val exercises = viewModel.activeExercises
@@ -90,6 +95,14 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
     var editingExercise by remember { mutableStateOf(false) }
     val rollingPlan by planViewModel.rollingPlan.collectAsState()
     var carrying by remember { mutableStateOf<CarryForward?>(null) }
+    val currentCard = remember { BringIntoViewRequester() }
+
+    // Opening one exercise closes another, which can slide the new card off the top or
+    // leave its foot under the nav bar. Wait a frame so the card has been laid out.
+    LaunchedEffect(viewModel.currentExercise) {
+        withFrameNanos { }
+        currentCard.bringIntoView()
+    }
 
     // The board and the plan are the same session, so a change here is written back.
     // It lands on this week only; a session the rolling plan prints also asks whether
@@ -135,89 +148,29 @@ fun LiveScreen(viewModel: RepsRoxViewModel, planViewModel: PlanViewModel = viewM
             )
         }
 
-        Panel(
-            borderColor = AccentLineSoft,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    exercise.name.uppercase(),
-                    color = TextPrimary,
-                    style = display(34f),
-                )
-                Spacer(Modifier.weight(1f))
-                Text(exercise.target, color = TextSecondary, style = mono(13f))
-                // Drawn small to sit quietly in the card, with a finger-sized target.
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .clickable { editingExercise = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.Edit,
-                        contentDescription = "Edit ${exercise.name}",
-                        tint = TextDim,
-                        modifier = Modifier.size(13.dp),
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                exercise.sets.forEachIndexed { index, set ->
-                    SetChip(
-                        reps = set.reps,
-                        kg = set.kg,
-                        unit = set.unit,
-                        banked = index < viewModel.setsDone[viewModel.currentExercise],
-                        onClick = { viewModel.logSet(viewModel.currentExercise, index) },
-                        onHold = { editingSet = index },
-                    )
-                }
-            }
-            Text(
-                "Tap a set to bank it. Hold one to change its weight or reps; " +
-                    "the pencil changes how many sets.",
-                color = TextFaint,
-                style = inter(12f),
-            )
-        }
-
-        RestCard(
-            seconds = viewModel.restSeconds,
-            target = viewModel.restTarget,
-            onAdjust = viewModel::adjustRest,
-            onSkip = viewModel::skipRest,
-        )
-
         Column {
-            SectionLabel("Up next", modifier = Modifier.padding(bottom = 6.dp))
             exercises.forEachIndexed { index, item ->
-                val isCurrent = index == viewModel.currentExercise
-                val complete = viewModel.setsDone[index] == item.sets.size
-                RuledRow(onClick = { viewModel.selectExercise(index) }) {
-                    Text(
-                        "${index + 1}",
-                        color = if (isCurrent) Accent else TextDim,
-                        style = oswald(12f, FontWeight.W700),
-                        modifier = Modifier.width(14.dp),
+                if (index == viewModel.currentExercise) {
+                    CurrentExerciseCard(
+                        exercise = item,
+                        setsDone = viewModel.setsDone[index],
+                        restSeconds = viewModel.restSeconds,
+                        restTarget = viewModel.restTarget,
+                        onLogSet = { set -> viewModel.logSet(index, set) },
+                        onEditSet = { set -> editingSet = set },
+                        onEdit = { editingExercise = true },
+                        onAdjustRest = viewModel::adjustRest,
+                        onSkipRest = viewModel::skipRest,
+                        modifier = Modifier
+                            .padding(vertical = 6.dp)
+                            .bringIntoViewRequester(currentCard),
                     )
-                    Text(
-                        item.name,
-                        color = when {
-                            isCurrent -> Accent
-                            complete -> TextMuted
-                            else -> TextPrimary
-                        },
-                        style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "${viewModel.setsDone[index]}/${item.sets.size}",
-                        color = TextFaint,
-                        style = mono(12f),
+                } else {
+                    ExerciseRow(
+                        number = index + 1,
+                        exercise = item,
+                        setsDone = viewModel.setsDone[index],
+                        onClick = { viewModel.selectExercise(index) },
                     )
                 }
             }
@@ -333,6 +286,88 @@ private fun PausedLabel(seconds: Int) {
     )
 }
 
+/** An exercise waiting its turn, or already worked: one line that opens it. */
+@Composable
+private fun ExerciseRow(number: Int, exercise: Exercise, setsDone: Int, onClick: () -> Unit) {
+    val complete = setsDone == exercise.sets.size
+    RuledRow(onClick = onClick, verticalPadding = 15.dp) {
+        Text(
+            "$number",
+            color = TextDim,
+            style = oswald(12f, FontWeight.W700),
+            modifier = Modifier.width(14.dp),
+        )
+        Text(
+            exercise.name,
+            color = if (complete) TextMuted else TextPrimary,
+            style = inter(14.5f, FontWeight.W500, lineHeight = 1.3f),
+            modifier = Modifier.weight(1f),
+        )
+        Text("$setsDone/${exercise.sets.size}", color = TextFaint, style = mono(12f))
+    }
+}
+
+/** The exercise being worked: what to lift, the sets to bank and the rest between them. */
+@Composable
+private fun CurrentExerciseCard(
+    exercise: Exercise,
+    setsDone: Int,
+    restSeconds: Int,
+    restTarget: Int,
+    onLogSet: (Int) -> Unit,
+    onEditSet: (Int) -> Unit,
+    onEdit: () -> Unit,
+    onAdjustRest: (Int) -> Unit,
+    onSkipRest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Panel(
+        modifier = modifier,
+        borderColor = AccentLineSoft,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The target sits under the name, not beside it: a long name would leave
+            // it no width, and it would wrap a letter at a time into a tall blank gap.
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(exercise.name.uppercase(), color = TextPrimary, style = display(28f))
+                Text(exercise.target, color = TextSecondary, style = mono(13f))
+            }
+            // Drawn small to sit quietly in the card, with a finger-sized target.
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clickable(onClick = onEdit),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = stringResource(R.string.live_edit_exercise, exercise.name),
+                    tint = TextDim,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            exercise.sets.forEachIndexed { index, set ->
+                SetChip(
+                    reps = set.reps,
+                    kg = set.kg,
+                    unit = set.unit,
+                    banked = index < setsDone,
+                    onClick = { onLogSet(index) },
+                    onHold = { onEditSet(index) },
+                )
+            }
+        }
+        RestStrip(restSeconds, restTarget, onAdjustRest, onSkipRest)
+        Text(stringResource(R.string.live_sets_hint), color = TextFaint, style = inter(12f))
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RowScope.SetChip(
@@ -371,43 +406,63 @@ private fun RowScope.SetChip(
     }
 }
 
+/**
+ * The rest clock, under the sets that start it. It keeps one height whether or not it
+ * is running, so banking a set never moves the sets below a thumb.
+ */
 @Composable
-private fun RestCard(seconds: Int, target: Int, onAdjust: (Int) -> Unit, onSkip: () -> Unit) {
+private fun RestStrip(seconds: Int, target: Int, onAdjust: (Int) -> Unit, onSkip: () -> Unit) {
     // While the clock runs the count is the volt thing on screen; when it runs
-    // out the whole card floods volt, since that is the moment to lift.
+    // out the whole strip floods volt, since that is the moment to lift.
     val resting = seconds > 0
-    val ink = if (resting) Accent else OnAccent
+    val shape = RoundedCornerShape(12.dp)
 
-    Panel(
-        background = if (resting) SurfaceBg else Accent,
-        borderColor = if (resting) BorderSoft else Accent,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (resting) SurfaceRaised else Accent, shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Rest · ${formatMinutes(target)}", color = if (resting) TextFaint else OnAccent)
-            Spacer(Modifier.weight(1f))
-            Icon(
-                Icons.Outlined.Timer,
-                contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(18.dp),
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SectionLabel(
+                    stringResource(R.string.live_rest_target, formatMinutes(target)),
+                    color = if (resting) TextFaint else OnAccent,
+                    tracking = 0.06f,
+                )
+                Text(
+                    if (resting) formatMinutes(seconds) else stringResource(R.string.live_rest_ready),
+                    color = if (resting) Accent else OnAccent,
+                    style = display(34f),
+                    maxLines = 1,
+                )
+            }
+            // Skip comes and goes on the inside, so the other two never shift.
+            if (resting) {
+                RestButton(
+                    stringResource(R.string.live_rest_skip),
+                    stringResource(R.string.live_rest_skip_label),
+                    resting,
+                    primary = true,
+                    onClick = onSkip,
+                )
+            }
+            RestButton("−15", stringResource(R.string.live_rest_shorten), resting) { onAdjust(-1) }
+            RestButton("+15", stringResource(R.string.live_rest_lengthen), resting) { onAdjust(1) }
         }
-        Text(
-            if (resting) formatMinutes(seconds) else "READY",
-            color = ink,
-            style = display(84f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+        Meter(
+            fraction = if (resting) seconds / target.coerceAtLeast(1).toFloat() else 0f,
+            track = if (resting) TrackSoft else Color.Transparent,
+            height = 4.dp,
         )
-        if (resting) {
-            Meter(fraction = seconds / target.coerceAtLeast(1).toFloat())
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RestButton("−15", "Shorten rest by 15 seconds", resting, Modifier.weight(1f)) { onAdjust(-1) }
-            RestButton("Skip rest", "Skip rest", resting, Modifier.weight(1.4f), primary = true, onClick = onSkip)
-            RestButton("+15", "Lengthen rest by 15 seconds", resting, Modifier.weight(1f)) { onAdjust(1) }
-        }
     }
 }
 
@@ -416,32 +471,33 @@ private fun RestButton(
     label: String,
     description: String,
     resting: Boolean,
-    modifier: Modifier = Modifier,
     primary: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(12.dp)
-    // On the volt "ready" card everything inverts to black.
-    val fill = when {
-        primary && resting -> TextPrimary
-        primary -> OnAccent
-        else -> Color.Transparent
-    }
-    val ink = when {
-        primary && resting -> OnAccent
-        primary -> Accent
-        resting -> TextPrimary
-        else -> OnAccent
-    }
     Box(
-        modifier
-            .height(48.dp)
+        Modifier
+            .size(width = 52.dp, height = 48.dp)
             .clip(shape)
-            .background(fill, shape)
-            .border(1.dp, if (primary) fill else if (resting) BorderAction else OnAccent, shape)
+            .background(if (primary) TextPrimary else Color.Transparent, shape)
+            .border(
+                1.dp,
+                when {
+                    primary -> TextPrimary
+                    resting -> BorderAction
+                    // On the volt "ready" strip everything inverts to black.
+                    else -> OnAccent
+                },
+                shape,
+            )
             .clickable(onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = ink, style = inter(15f, FontWeight.W700, lineHeight = 1f))
+        Text(
+            label,
+            color = if (resting && !primary) TextPrimary else OnAccent,
+            style = inter(14f, FontWeight.W700, lineHeight = 1f),
+            maxLines = 1,
+        )
     }
 }
